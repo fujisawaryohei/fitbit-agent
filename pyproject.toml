@@ -37,17 +37,46 @@ dev = [
 line-length = 100
 target-version = "py311"
 
+[tool.ruff.lint]
+select = [
+    "E",     # pycodestyle errors
+    "W",     # pycodestyle warnings
+    "F",     # pyflakes
+    "I",     # isort（import 順）
+    "B",     # flake8-bugbear（バグの元）
+    "UP",    # pyupgrade（新しい構文へ）
+    "SIM",   # flake8-simplify
+    "C4",    # flake8-comprehensions
+    "ASYNC", # async 内のブロッキング呼び出し
+    "S",     # flake8-bandit（セキュリティ）
+    "PT",    # flake8-pytest-style
+    "FAST",  # FastAPI
+    "RUF",   # Ruff 独自ルール
+]
+# 型注釈は mypy (disallow_untyped_defs) が担うので ANN は入れない。docstring (D) も入れない。
+ignore = [
+    "E501",                       # 行の長さは ruff format が揃える（残るのは折り返せない文字列だけ）
+    "RUF001", "RUF002", "RUF003", # 日本語の全角文字（括弧・句読点）を誤検知するため
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = [
+    "S101",                 # pytest は assert で検証する
+    "S105", "S106", "S108", # テスト用のダミーのトークン・パスワード・一時パス
+]
+
 [tool.mypy]
 python_version = "3.11"
-disallow_untyped_defs = true
-disallow_incomplete_defs = true
-warn_return_any = true
-warn_unused_ignores = true
+strict = true
+exclude = ["^frontend/", "^\\.venv/"]
 
+# テストは strict を緩める（未注釈の関数の中身は check_untyped_defs で引き続き検査する）
 [[tool.mypy.overrides]]
 module = ["backend.tests.*", "agent.tests.*", "tests.*"]
 disallow_untyped_defs = false
 disallow_incomplete_defs = false
+disallow_untyped_calls = false
+disallow_any_generics = false
 warn_return_any = false
 warn_unused_ignores = false
 
@@ -74,7 +103,7 @@ dev = [
     "pytest-cov>=7.1.0",
     "pytest-asyncio>=0.24.0",
     "respx>=0.21.0",
-    "pyright>=1.1.409",
     "mypy>=2.1.0",
     "types-psycopg2>=2.9.21.20260518",
+    "ruff>=0.15.13",
 ]

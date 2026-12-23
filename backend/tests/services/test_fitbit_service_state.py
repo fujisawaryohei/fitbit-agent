@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 
 import pytest
@@ -30,7 +30,7 @@ def service(mock_client, mock_repo):
 class TestExpiredState:
     def test_expired_state_raises_and_is_removed(self, service, mock_client, mock_repo):
         _, state = service.get_authorization_url()
-        service._state_store[state].created_at = datetime.now(timezone.utc) - timedelta(seconds=601)
+        service._state_store[state].created_at = datetime.now(UTC) - timedelta(seconds=601)
 
         with pytest.raises(StateExpiredError):
             service.exchange_code_for_token("code", state)
@@ -41,7 +41,7 @@ class TestExpiredState:
 
     def test_expired_state_cannot_be_retried(self, service):
         _, state = service.get_authorization_url()
-        service._state_store[state].created_at = datetime.now(timezone.utc) - timedelta(seconds=601)
+        service._state_store[state].created_at = datetime.now(UTC) - timedelta(seconds=601)
         with pytest.raises(StateExpiredError):
             service.exchange_code_for_token("code", state)
 
@@ -51,7 +51,7 @@ class TestExpiredState:
 
     def test_state_within_ttl_is_accepted(self, service, mock_client, mock_repo):
         _, state = service.get_authorization_url()
-        service._state_store[state].created_at = datetime.now(timezone.utc) - timedelta(seconds=590)
+        service._state_store[state].created_at = datetime.now(UTC) - timedelta(seconds=590)
         token = MagicMock(user_id="u", access_token="a", refresh_token="r", scope="s")
         mock_client.exchange_code_for_token.return_value = token
 
@@ -62,7 +62,9 @@ class TestExpiredState:
 
 
 class TestMissingCode:
-    def test_none_code_raises_invalid_state_and_consumes_state(self, service, mock_client, mock_repo):
+    def test_none_code_raises_invalid_state_and_consumes_state(
+        self, service, mock_client, mock_repo
+    ):
         _, state = service.get_authorization_url()
 
         with pytest.raises(InvalidStateError, match="code"):

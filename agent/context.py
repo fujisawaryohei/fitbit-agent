@@ -12,5 +12,7 @@ def set_fitbit_client(client: FitbitClient) -> None:
 def get_fitbit_client() -> FitbitClient:
     client = _fitbit_client.get()
     if client is None:
-        raise RuntimeError("Fitbit クライアントが設定されていません。先に /auth/fitbit で認証してください。")
+        raise RuntimeError(
+            "Fitbit クライアントが設定されていません。先に /auth/fitbit で認証してください。"
+        )
     return client

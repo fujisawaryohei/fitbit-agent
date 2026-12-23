@@ -1,29 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { fetchChats } from "@/lib/api";
-import type { Chat } from "@/types/chat";
+import { useState } from "react";
+import ChatList from "@/components/ChatList";
 import NewChatModal from "@/components/NewChatModal";
 
 export default function ChatHistory() {
-  const [chats, setChats] = useState<Chat[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
-
-  function loadChats() {
-    setLoading(true);
-    setError(null);
-    fetchChats()
-      .then((data) => setChats(data))
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)))
-      .finally(() => setLoading(false));
-  }
-
-  useEffect(() => {
-    loadChats();
-  }, []);
+  // 値を変えると ChatList を作り直し、履歴を取り直す
+  const [listKey, setListKey] = useState(0);
 
   return (
     <div className="flex h-full w-full flex-col">
@@ -46,33 +30,12 @@ export default function ChatHistory() {
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-2 py-2">
-        {loading && <p className="px-2 py-2 text-sm text-gray-400">読み込み中...</p>}
-        {error && <p className="px-2 py-2 text-sm text-red-600">{error}</p>}
-        {!loading && !error && chats.length === 0 && (
-          <p className="px-2 py-2 text-sm text-gray-400">チャットがありません</p>
-        )}
-        {!loading && !error && chats.length > 0 && (
-          <ul className="flex flex-col gap-1">
-            {chats.map((chat) => (
-              <li key={chat.id}>
-                <Link
-                  href={`/chat/${chat.id}`}
-                  className="block truncate rounded-md px-2 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                  title={chat.title}
-                >
-                  {chat.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <ChatList key={listKey} />
 
       <NewChatModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        onChatCreated={loadChats}
+        onChatCreated={() => setListKey((key) => key + 1)}
       />
     </div>
   );

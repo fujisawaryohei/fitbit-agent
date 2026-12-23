@@ -228,3 +228,19 @@
 **Context**: CONSTRUCTION - Unit 2 アーキテクチャ整理（DDD レイヤー分離）
 
 ---
+
+## Developer Tooling - Linter 導入（Ruff / Mypy / Oxlint + Claude Code Hooks）
+**Timestamp**: 2026-12-23T16:29:04Z
+**User Input**: "Ruff, Mypy, Oxlintを導入して。そしてこのプロジェクトにHooksで、この3つのリンターが起動してコードリントするようにして。リンターのルール導入においては、導入における論点を私に投げながら設定をいれてください。"
+**AI Response**: 開発ツールの整備（利用者への影響なし）のため、最小深度で対応。ruff 0.15.13 を dependency-groups.dev に、oxlint 1.99.0 を frontend の devDependencies に追加（mypy 2.1.0 は導入済み）。現状の違反数を計測し、ルールの論点をユーザーに順に確認しながら設定する方針。
+**Context**: Developer Tooling（Databricks 案件の Requirements Analysis とは別の作業）
+
+---
+
+## Developer Tooling - Linter 導入 決定事項と結果
+**Timestamp**: 2026-12-23T16:43:03Z
+**User Input**: 論点への回答（AskUserQuestion）: Ruff=標準セット / ANN・D=入れない / Depends=Annotated 形式に書き換える / ruff format=採用して全体を整形 / 本番 assert=明示的な例外に書き換える / E501=無効にする / mypy=本番は strict・テストは今のまま / pyright=dev 依存から外す / Oxlint と ESLint=併用し Hook は Oxlint / Oxlint 範囲=correctness+suspicious+perf / 違反時=自動修正し残りは Claude に直させる / mypy タイミング=.py を編集するたびに全体
+**AI Response**: pyproject.toml に Ruff・mypy の設定、frontend/.oxlintrc.json を作成。既存違反を修正（Python 114件、mypy strict 3件、Oxlint 11件。ChatList コンポーネントを切り出し、NewChatModal を dialog 要素にした）。.claude/settings.json に PostToolUse Hook（.claude/hooks/ruff.sh・mypy.sh・oxlint.sh）を追加し、実際に発火することを確認。make lint を追加。pytest 212 passed（DB 統合テスト30件は docker 停止のため skip）、eslint・tsc・next build も通過。
+**Context**: Developer Tooling 完了（commit は未実施）
+
+---

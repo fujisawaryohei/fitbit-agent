@@ -3,8 +3,8 @@ import logging
 import pytest
 
 from backend.decorators.masked_credentials import (
-    _MaskedCredentialsFilter,
     _masked_params,
+    _MaskedCredentialsFilter,
     masked_credentials,
     setup_access_log_masking,
 )
@@ -73,9 +73,7 @@ class TestMaskedCredentialsFilter:
 
     def test_masks_single_param_with_question_mark(self):
         _masked_params.add("code")
-        record = _make_record(
-            ("127.0.0.1", "GET", "/auth/callback?code=abc123", "1.1", 302)
-        )
+        record = _make_record(("127.0.0.1", "GET", "/auth/callback?code=abc123", "1.1", 302))
         self.f.filter(record)
         assert record.args[2] == "/auth/callback?code=***"  # type: ignore[index]
 
@@ -111,9 +109,7 @@ class TestMaskedCredentialsFilter:
 
     def test_non_string_args_are_unchanged(self):
         _masked_params.add("code")
-        record = _make_record(
-            ("127.0.0.1", "GET", "/auth/callback?code=abc123", "1.1", 302)
-        )
+        record = _make_record(("127.0.0.1", "GET", "/auth/callback?code=abc123", "1.1", 302))
         self.f.filter(record)
         # ステータスコード（int）は変更されない
         assert record.args[4] == 302  # type: ignore[index]

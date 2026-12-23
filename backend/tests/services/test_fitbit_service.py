@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import MagicMock
 
 import pytest
@@ -22,7 +22,7 @@ def service(mock_client, mock_repo):
 
 
 def make_token_response(mock_client):
-    expires_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    expires_at = datetime(2026, 1, 1, tzinfo=UTC)
     token = MagicMock()
     token.user_id = "fitbit-user-123"
     token.access_token = "access-abc"
@@ -102,5 +102,5 @@ class TestUpdateToken:
             fitbit_user_id="fitbit-user-123",
             access_token="access-abc",
             refresh_token="refresh-xyz",
-            token_expires_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+            token_expires_at=datetime(2026, 1, 1, tzinfo=UTC),
         )

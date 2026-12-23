@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 with patch("langchain_aws.ChatBedrockConverse", MagicMock()):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
+
     from backend.controllers.chat import router as chat_router
 
 _app = FastAPI()
@@ -37,8 +38,10 @@ class TestChatAuth:
     def test_no_cookie_returns_401(self, container):
         mock_user_repo = MagicMock()
         mock_chat_repo = MagicMock()
-        with container.user_repo.override(mock_user_repo), \
-             container.chat_repo.override(mock_chat_repo):
+        with (
+            container.user_repo.override(mock_user_repo),
+            container.chat_repo.override(mock_chat_repo),
+        ):
             client = TestClient(_app)
             response = client.post("/chat", json={"message": "こんにちは"})
         assert response.status_code == 401
@@ -49,8 +52,10 @@ class TestChatAuth:
     def test_unknown_user_returns_401(self, container):
         mock_user_repo = MagicMock()
         mock_user_repo.find_by_fitbit_user_id.return_value = None
-        with container.user_repo.override(mock_user_repo), \
-             container.chat_repo.override(MagicMock()):
+        with (
+            container.user_repo.override(mock_user_repo),
+            container.chat_repo.override(MagicMock()),
+        ):
             client = TestClient(_app)
             client.cookies.set("fitbit_user_id", "unknown-user")
             response = client.post("/chat", json={"message": "こんにちは"})
@@ -60,8 +65,10 @@ class TestChatAuth:
     def test_expired_token_returns_401(self, container):
         mock_user_repo = MagicMock()
         mock_user_repo.find_by_fitbit_user_id.return_value = _make_mock_user(expired=True)
-        with container.user_repo.override(mock_user_repo), \
-             container.chat_repo.override(MagicMock()):
+        with (
+            container.user_repo.override(mock_user_repo),
+            container.chat_repo.override(MagicMock()),
+        ):
             client = TestClient(_app)
             client.cookies.set("fitbit_user_id", "ABC123")
             response = client.post("/chat", json={"message": "こんにちは"})
@@ -83,13 +90,14 @@ class TestChatStreaming:
         agent = _make_sse_stream("今日", "の歩数は")
         mock_user_repo, mock_chat_repo, mock_msg_repo = self._setup(user)
 
-        with container.user_repo.override(mock_user_repo), \
-             container.chat_repo.override(mock_chat_repo), \
-             patch("backend.controllers.chat.get_connection", return_value=MagicMock()), \
-             patch("backend.controllers.chat.release_connection"), \
-             patch("backend.controllers.chat.MessageRepository", return_value=mock_msg_repo), \
-             patch("backend.controllers.chat._agent", agent):
-
+        with (
+            container.user_repo.override(mock_user_repo),
+            container.chat_repo.override(mock_chat_repo),
+            patch("backend.controllers.chat.get_connection", return_value=MagicMock()),
+            patch("backend.controllers.chat.release_connection"),
+            patch("backend.controllers.chat.MessageRepository", return_value=mock_msg_repo),
+            patch("backend.controllers.chat._agent", agent),
+        ):
             client = TestClient(_app)
             client.cookies.set("fitbit_user_id", "ABC123")
             with client.stream("POST", "/chat", json={"message": "今日の歩数は？"}) as response:
@@ -109,13 +117,14 @@ class TestChatStreaming:
         agent = _make_sse_stream("応答")
         mock_user_repo, mock_chat_repo, mock_msg_repo = self._setup(user)
 
-        with container.user_repo.override(mock_user_repo), \
-             container.chat_repo.override(mock_chat_repo), \
-             patch("backend.controllers.chat.get_connection", return_value=MagicMock()), \
-             patch("backend.controllers.chat.release_connection"), \
-             patch("backend.controllers.chat.MessageRepository", return_value=mock_msg_repo), \
-             patch("backend.controllers.chat._agent", agent):
-
+        with (
+            container.user_repo.override(mock_user_repo),
+            container.chat_repo.override(mock_chat_repo),
+            patch("backend.controllers.chat.get_connection", return_value=MagicMock()),
+            patch("backend.controllers.chat.release_connection"),
+            patch("backend.controllers.chat.MessageRepository", return_value=mock_msg_repo),
+            patch("backend.controllers.chat._agent", agent),
+        ):
             client = TestClient(_app)
             client.cookies.set("fitbit_user_id", "ABC123")
             with client.stream("POST", "/chat", json={"message": "今日の歩数は？"}):
@@ -129,13 +138,14 @@ class TestChatStreaming:
         agent = _make_sse_stream("8000歩です。")
         mock_user_repo, mock_chat_repo, mock_msg_repo = self._setup(user)
 
-        with container.user_repo.override(mock_user_repo), \
-             container.chat_repo.override(mock_chat_repo), \
-             patch("backend.controllers.chat.get_connection", return_value=MagicMock()), \
-             patch("backend.controllers.chat.release_connection"), \
-             patch("backend.controllers.chat.MessageRepository", return_value=mock_msg_repo), \
-             patch("backend.controllers.chat._agent", agent):
-
+        with (
+            container.user_repo.override(mock_user_repo),
+            container.chat_repo.override(mock_chat_repo),
+            patch("backend.controllers.chat.get_connection", return_value=MagicMock()),
+            patch("backend.controllers.chat.release_connection"),
+            patch("backend.controllers.chat.MessageRepository", return_value=mock_msg_repo),
+            patch("backend.controllers.chat._agent", agent),
+        ):
             client = TestClient(_app)
             client.cookies.set("fitbit_user_id", "ABC123")
             with client.stream("POST", "/chat", json={"message": "今日の歩数は？"}):
@@ -151,13 +161,14 @@ class TestChatStreaming:
         agent = _make_sse_stream("応答")
         mock_user_repo, mock_chat_repo, mock_msg_repo = self._setup(user)
 
-        with container.user_repo.override(mock_user_repo), \
-             container.chat_repo.override(mock_chat_repo), \
-             patch("backend.controllers.chat.get_connection", return_value=MagicMock()), \
-             patch("backend.controllers.chat.release_connection"), \
-             patch("backend.controllers.chat.MessageRepository", return_value=mock_msg_repo), \
-             patch("backend.controllers.chat._agent", agent):
-
+        with (
+            container.user_repo.override(mock_user_repo),
+            container.chat_repo.override(mock_chat_repo),
+            patch("backend.controllers.chat.get_connection", return_value=MagicMock()),
+            patch("backend.controllers.chat.release_connection"),
+            patch("backend.controllers.chat.MessageRepository", return_value=mock_msg_repo),
+            patch("backend.controllers.chat._agent", agent),
+        ):
             client = TestClient(_app)
             client.cookies.set("fitbit_user_id", "ABC123")
             with client.stream("POST", "/chat", json={"message": "今日の歩数は？"}):
@@ -192,8 +203,10 @@ class TestGetChats:
     def test_no_cookie_returns_401(self, container):
         mock_user_repo = MagicMock()
         mock_chat_repo = MagicMock()
-        with container.user_repo.override(mock_user_repo), \
-             container.chat_repo.override(mock_chat_repo):
+        with (
+            container.user_repo.override(mock_user_repo),
+            container.chat_repo.override(mock_chat_repo),
+        ):
             client = TestClient(_app)
             response = client.get("/chats")
         assert response.status_code == 401
@@ -205,8 +218,10 @@ class TestGetChats:
         mock_user_repo = MagicMock()
         mock_user_repo.find_by_fitbit_user_id.return_value = None
 
-        with container.user_repo.override(mock_user_repo), \
-             container.chat_repo.override(MagicMock()):
+        with (
+            container.user_repo.override(mock_user_repo),
+            container.chat_repo.override(MagicMock()),
+        ):
             client = TestClient(_app)
             client.cookies.set("fitbit_user_id", "unknown-user")
             response = client.get("/chats")
@@ -221,8 +236,10 @@ class TestGetChats:
         mock_chat_repo = MagicMock()
         mock_chat_repo.get_all.return_value = self._make_chats()
 
-        with container.user_repo.override(mock_user_repo), \
-             container.chat_repo.override(mock_chat_repo):
+        with (
+            container.user_repo.override(mock_user_repo),
+            container.chat_repo.override(mock_chat_repo),
+        ):
             client = TestClient(_app)
             client.cookies.set("fitbit_user_id", "ABC123")
             response = client.get("/chats")
@@ -271,9 +288,11 @@ class TestGetMessages:
         mock_user_repo = MagicMock()
         mock_chat_repo = MagicMock()
         mock_message_repo = MagicMock()
-        with container.user_repo.override(mock_user_repo), \
-             container.chat_repo.override(mock_chat_repo), \
-             container.message_repo.override(mock_message_repo):
+        with (
+            container.user_repo.override(mock_user_repo),
+            container.chat_repo.override(mock_chat_repo),
+            container.message_repo.override(mock_message_repo),
+        ):
             client = TestClient(_app)
             response = client.get("/chats/42/messages")
         assert response.status_code == 401
@@ -291,9 +310,11 @@ class TestGetMessages:
         mock_msg_repo = MagicMock()
         mock_msg_repo.get_all.return_value = self._make_messages()
 
-        with container.user_repo.override(mock_user_repo), \
-             container.chat_repo.override(mock_chat_repo), \
-             container.message_repo.override(mock_msg_repo):
+        with (
+            container.user_repo.override(mock_user_repo),
+            container.chat_repo.override(mock_chat_repo),
+            container.message_repo.override(mock_msg_repo),
+        ):
             client = TestClient(_app)
             client.cookies.set("fitbit_user_id", "ABC123")
             response = client.get("/chats/42/messages")
@@ -311,9 +332,11 @@ class TestGetMessages:
         mock_user_repo = MagicMock()
         mock_user_repo.find_by_fitbit_user_id.return_value = None
 
-        with container.user_repo.override(mock_user_repo), \
-             container.chat_repo.override(MagicMock()), \
-             container.message_repo.override(MagicMock()):
+        with (
+            container.user_repo.override(mock_user_repo),
+            container.chat_repo.override(MagicMock()),
+            container.message_repo.override(MagicMock()),
+        ):
             client = TestClient(_app)
             client.cookies.set("fitbit_user_id", "unknown-user")
             response = client.get("/chats/42/messages")
@@ -329,9 +352,11 @@ class TestGetMessages:
         mock_chat_repo.find_by_id.return_value = self._make_chat(user_id=999)
         mock_msg_repo = MagicMock()
 
-        with container.user_repo.override(mock_user_repo), \
-             container.chat_repo.override(mock_chat_repo), \
-             container.message_repo.override(mock_msg_repo):
+        with (
+            container.user_repo.override(mock_user_repo),
+            container.chat_repo.override(mock_chat_repo),
+            container.message_repo.override(mock_msg_repo),
+        ):
             client = TestClient(_app)
             client.cookies.set("fitbit_user_id", "ABC123")
             response = client.get("/chats/42/messages")
@@ -348,9 +373,11 @@ class TestGetMessages:
         mock_chat_repo.find_by_id.return_value = None
         mock_msg_repo = MagicMock()
 
-        with container.user_repo.override(mock_user_repo), \
-             container.chat_repo.override(mock_chat_repo), \
-             container.message_repo.override(mock_msg_repo):
+        with (
+            container.user_repo.override(mock_user_repo),
+            container.chat_repo.override(mock_chat_repo),
+            container.message_repo.override(mock_msg_repo),
+        ):
             client = TestClient(_app)
             client.cookies.set("fitbit_user_id", "ABC123")
             response = client.get("/chats/42/messages")

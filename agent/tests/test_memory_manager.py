@@ -18,9 +18,11 @@ def make_conn_mock(fetchall_return: list | None = None) -> MagicMock:
 class TestSaveMemory:
     def test_executes_insert_and_delete(self) -> None:
         conn_mock = make_conn_mock()
-        with patch("agent.memory.manager.get_connection", return_value=conn_mock), \
-             patch("agent.memory.manager.embed", return_value=DUMMY_EMBEDDING), \
-             patch("agent.memory.manager.release_connection") as mock_release:
+        with (
+            patch("agent.memory.manager.get_connection", return_value=conn_mock),
+            patch("agent.memory.manager.embed", return_value=DUMMY_EMBEDDING),
+            patch("agent.memory.manager.release_connection") as mock_release,
+        ):
             save_memory("session-1", "テスト内容")
 
         cursor_mock = conn_mock.cursor.return_value
@@ -34,9 +36,11 @@ class TestSaveMemory:
 
     def test_embedding_is_passed(self) -> None:
         conn_mock = make_conn_mock()
-        with patch("agent.memory.manager.get_connection", return_value=conn_mock), \
-             patch("agent.memory.manager.embed", return_value=DUMMY_EMBEDDING) as mock_embed, \
-             patch("agent.memory.manager.release_connection"):
+        with (
+            patch("agent.memory.manager.get_connection", return_value=conn_mock),
+            patch("agent.memory.manager.embed", return_value=DUMMY_EMBEDDING) as mock_embed,
+            patch("agent.memory.manager.release_connection"),
+        ):
             save_memory("session-1", "テスト内容")
 
         mock_embed.assert_called_once_with("テスト内容")
@@ -46,9 +50,11 @@ class TestSaveMemory:
     def test_releases_connection_on_error(self) -> None:
         conn_mock = make_conn_mock()
         conn_mock.cursor.return_value.execute.side_effect = Exception("DB error")
-        with patch("agent.memory.manager.get_connection", return_value=conn_mock), \
-             patch("agent.memory.manager.embed", return_value=DUMMY_EMBEDDING), \
-             patch("agent.memory.manager.release_connection") as mock_release:
+        with (
+            patch("agent.memory.manager.get_connection", return_value=conn_mock),
+            patch("agent.memory.manager.embed", return_value=DUMMY_EMBEDDING),
+            patch("agent.memory.manager.release_connection") as mock_release,
+        ):
             save_memory("session-1", "テスト内容")
 
         mock_release.assert_called_once_with(conn_mock)
@@ -57,18 +63,22 @@ class TestSaveMemory:
 class TestSearchMemories:
     def test_returns_content_list(self) -> None:
         conn_mock = make_conn_mock(fetchall_return=[("記憶1",), ("記憶2",)])
-        with patch("agent.memory.manager.get_connection", return_value=conn_mock), \
-             patch("agent.memory.manager.embed", return_value=DUMMY_EMBEDDING), \
-             patch("agent.memory.manager.release_connection"):
+        with (
+            patch("agent.memory.manager.get_connection", return_value=conn_mock),
+            patch("agent.memory.manager.embed", return_value=DUMMY_EMBEDDING),
+            patch("agent.memory.manager.release_connection"),
+        ):
             result = search_memories("session-1", "クエリ")
 
         assert result == ["記憶1", "記憶2"]
 
     def test_cosine_similarity_query(self) -> None:
         conn_mock = make_conn_mock()
-        with patch("agent.memory.manager.get_connection", return_value=conn_mock), \
-             patch("agent.memory.manager.embed", return_value=DUMMY_EMBEDDING), \
-             patch("agent.memory.manager.release_connection"):
+        with (
+            patch("agent.memory.manager.get_connection", return_value=conn_mock),
+            patch("agent.memory.manager.embed", return_value=DUMMY_EMBEDDING),
+            patch("agent.memory.manager.release_connection"),
+        ):
             search_memories("session-1", "クエリ")
 
         sql = conn_mock.cursor.return_value.execute.call_args[0][0]
@@ -78,9 +88,11 @@ class TestSearchMemories:
     def test_returns_empty_on_db_error(self) -> None:
         conn_mock = make_conn_mock()
         conn_mock.cursor.return_value.execute.side_effect = Exception("DB error")
-        with patch("agent.memory.manager.get_connection", return_value=conn_mock), \
-             patch("agent.memory.manager.embed", return_value=DUMMY_EMBEDDING), \
-             patch("agent.memory.manager.release_connection"):
+        with (
+            patch("agent.memory.manager.get_connection", return_value=conn_mock),
+            patch("agent.memory.manager.embed", return_value=DUMMY_EMBEDDING),
+            patch("agent.memory.manager.release_connection"),
+        ):
             result = search_memories("session-1", "クエリ")
 
         assert result == []
@@ -88,9 +100,11 @@ class TestSearchMemories:
     def test_releases_connection_on_error(self) -> None:
         conn_mock = make_conn_mock()
         conn_mock.cursor.return_value.execute.side_effect = Exception("DB error")
-        with patch("agent.memory.manager.get_connection", return_value=conn_mock), \
-             patch("agent.memory.manager.embed", return_value=DUMMY_EMBEDDING), \
-             patch("agent.memory.manager.release_connection") as mock_release:
+        with (
+            patch("agent.memory.manager.get_connection", return_value=conn_mock),
+            patch("agent.memory.manager.embed", return_value=DUMMY_EMBEDDING),
+            patch("agent.memory.manager.release_connection") as mock_release,
+        ):
             search_memories("session-1", "クエリ")
 
         mock_release.assert_called_once_with(conn_mock)

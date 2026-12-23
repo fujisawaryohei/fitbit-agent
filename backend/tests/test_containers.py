@@ -8,8 +8,10 @@ from backend import containers
 class TestCreateConn:
     def test_yields_connection_then_releases_it(self):
         conn = MagicMock()
-        with patch.object(containers, "get_connection", return_value=conn), \
-             patch.object(containers, "release_connection") as release:
+        with (
+            patch.object(containers, "get_connection", return_value=conn),
+            patch.object(containers, "release_connection") as release,
+        ):
             gen = containers._create_conn()
             assert next(gen) is conn
             release.assert_not_called()
@@ -19,8 +21,10 @@ class TestCreateConn:
 
     def test_releases_connection_when_consumer_raises(self):
         conn = MagicMock()
-        with patch.object(containers, "get_connection", return_value=conn), \
-             patch.object(containers, "release_connection") as release:
+        with (
+            patch.object(containers, "get_connection", return_value=conn),
+            patch.object(containers, "release_connection") as release,
+        ):
             gen = containers._create_conn()
             next(gen)
             with pytest.raises(RuntimeError):

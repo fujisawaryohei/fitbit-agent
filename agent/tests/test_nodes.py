@@ -117,7 +117,8 @@ class TestAgentNode:
             ]
         )
         prompt = str(sent[0].content)
-        assert "注入A" in prompt and "注入B" in prompt
+        assert "注入A" in prompt
+        assert "注入B" in prompt
         assert prompt.index("注入A") < prompt.index("注入B")
 
 

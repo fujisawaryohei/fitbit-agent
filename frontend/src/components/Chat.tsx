@@ -6,12 +6,16 @@ import MessageInput from "@/components/MessageInput";
 import { streamChat } from "@/lib/api";
 import type { Message } from "@/types/chat";
 
-export default function Chat({ initialMessages = [] }: { initialMessages?: Message[] }) {
+const NO_MESSAGES: Message[] = [];
+
+export default function Chat({ initialMessages = NO_MESSAGES }: { initialMessages?: Message[] }) {
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [streaming, setStreaming] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
+  // メッセージが増えるたびに最下部までスクロールする
   useEffect(() => {
+    if (messages.length === 0) return;
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
@@ -46,7 +50,7 @@ export default function Chat({ initialMessages = [] }: { initialMessages?: Messa
             return updated;
           });
         },
-        (_chatId?: number) => setStreaming(false),
+        () => setStreaming(false),
         (error) => {
           setMessages((prev) => {
             const updated = [...prev];

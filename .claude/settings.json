@@ -1,0 +1,29 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/ruff.sh",
+            "timeout": 30,
+            "statusMessage": "Ruff で lint・整形中..."
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/mypy.sh",
+            "timeout": 120,
+            "statusMessage": "mypy で型チェック中..."
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/oxlint.sh",
+            "timeout": 30,
+            "statusMessage": "Oxlint で lint 中..."
+          }
+        ]
+      }
+    ]
+  }
+}

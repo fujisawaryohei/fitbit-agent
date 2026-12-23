@@ -1,3 +1,4 @@
+import pytest
 from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
@@ -57,8 +58,5 @@ def test_total_loss_is_positive(current: float, target: float) -> None:
 @settings(max_examples=50)
 def test_invalid_target_always_raises(current: float, target: float) -> None:
     assume(target >= current)
-    try:
+    with pytest.raises(ValueError, match="目標体重は現在体重より軽く"):
         invoke(current, target, 0.5)
-        assert False, "ValueError が発生するべき"
-    except ValueError:
-        pass

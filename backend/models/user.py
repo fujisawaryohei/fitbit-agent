@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 
 class User:
@@ -23,4 +23,4 @@ class User:
         self.updated_at = updated_at
 
     def is_token_expired(self, buffer_minutes: int = 5) -> bool:
-        return datetime.now(timezone.utc) >= self.token_expires_at - timedelta(minutes=buffer_minutes)
+        return datetime.now(UTC) >= self.token_expires_at - timedelta(minutes=buffer_minutes)

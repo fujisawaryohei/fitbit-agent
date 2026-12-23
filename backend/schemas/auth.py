@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from pydantic import BaseModel
 
@@ -12,7 +12,7 @@ class TokenResponse(BaseModel):
     user_id: str
 
     def expires_at(self) -> datetime:
-        return datetime.now(timezone.utc) + timedelta(seconds=self.expires_in)
+        return datetime.now(UTC) + timedelta(seconds=self.expires_in)
 
 
 class AuthCallbackResponse(BaseModel):

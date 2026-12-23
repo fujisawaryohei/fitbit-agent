@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import MagicMock
 
 import pytest
@@ -6,7 +6,7 @@ import pytest
 from backend.models.user import User
 from backend.repositories.user_repository import UserRepository
 
-EXPIRES_AT = datetime(2026, 1, 1, tzinfo=timezone.utc)
+EXPIRES_AT = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 @pytest.fixture

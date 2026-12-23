@@ -18,7 +18,9 @@ def client() -> FitbitClient:
 
 
 class TestGet:
-    def _mock_response(self, status_code: int, json_data: dict | None = None, text: str = "") -> MagicMock:
+    def _mock_response(
+        self, status_code: int, json_data: dict | None = None, text: str = ""
+    ) -> MagicMock:
         mock = MagicMock()
         mock.status_code = status_code
         mock.json.return_value = json_data or {}
@@ -36,24 +38,32 @@ class TestGet:
             client.get_activities("2026-5-1")
 
     def test_get_401_raises(self, client: FitbitClient) -> None:
-        with patch("httpx.get", return_value=self._mock_response(401)):
-            with pytest.raises(RuntimeError, match="401"):
-                client.get_activities("2026-05-20")
+        with (
+            patch("httpx.get", return_value=self._mock_response(401)),
+            pytest.raises(RuntimeError, match="401"),
+        ):
+            client.get_activities("2026-05-20")
 
     def test_get_429_raises(self, client: FitbitClient) -> None:
-        with patch("httpx.get", return_value=self._mock_response(429)):
-            with pytest.raises(RuntimeError, match="429"):
-                client.get_activities("2026-05-20")
+        with (
+            patch("httpx.get", return_value=self._mock_response(429)),
+            pytest.raises(RuntimeError, match="429"),
+        ):
+            client.get_activities("2026-05-20")
 
     def test_get_404_raises(self, client: FitbitClient) -> None:
-        with patch("httpx.get", return_value=self._mock_response(404)):
-            with pytest.raises(RuntimeError, match="404"):
-                client.get_activities("2026-05-20")
+        with (
+            patch("httpx.get", return_value=self._mock_response(404)),
+            pytest.raises(RuntimeError, match="404"),
+        ):
+            client.get_activities("2026-05-20")
 
     def test_get_500_raises(self, client: FitbitClient) -> None:
-        with patch("httpx.get", return_value=self._mock_response(500, text="Internal Server Error")):
-            with pytest.raises(RuntimeError, match="500"):
-                client.get_activities("2026-05-20")
+        with (
+            patch("httpx.get", return_value=self._mock_response(500, text="Internal Server Error")),
+            pytest.raises(RuntimeError, match="500"),
+        ):
+            client.get_activities("2026-05-20")
 
     def test_get_without_date_uses_today(self, client: FitbitClient) -> None:
         today = datetime.now().strftime("%Y-%m-%d")
@@ -101,7 +111,9 @@ class TestAuthorizationUrl:
 
     def test_custom_redirect_uri_is_used(self) -> None:
         custom = FitbitClient("id", "secret", redirect_uri="https://example.com/cb")
-        query = urllib.parse.parse_qs(urllib.parse.urlparse(custom.get_authorization_url("s")).query)
+        query = urllib.parse.parse_qs(
+            urllib.parse.urlparse(custom.get_authorization_url("s")).query
+        )
         assert query["redirect_uri"] == ["https://example.com/cb"]
 
 
@@ -123,9 +135,11 @@ class TestExchangeCodeForToken:
         assert token.user_id == "ABC123"
 
     def test_non_200_raises(self, client: FitbitClient) -> None:
-        with patch("httpx.post", return_value=_token_response(400)):
-            with pytest.raises(RuntimeError, match="トークンの交換"):
-                client.exchange_code_for_token("bad-code")
+        with (
+            patch("httpx.post", return_value=_token_response(400)),
+            pytest.raises(RuntimeError, match="トークンの交換"),
+        ):
+            client.exchange_code_for_token("bad-code")
 
 
 class TestRefreshAccessToken:
@@ -143,9 +157,11 @@ class TestRefreshAccessToken:
         assert token.access_token == "new-access"
 
     def test_non_200_raises(self, client: FitbitClient) -> None:
-        with patch("httpx.post", return_value=_token_response(401)):
-            with pytest.raises(RuntimeError, match="リフレッシュ"):
-                client.refresh_access_token()
+        with (
+            patch("httpx.post", return_value=_token_response(401)),
+            pytest.raises(RuntimeError, match="リフレッシュ"),
+        ):
+            client.refresh_access_token()
 
 
 class TestDataEndpoints:

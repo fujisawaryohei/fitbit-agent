@@ -33,7 +33,7 @@ class TestMigrations:
     def test_upgrade_creates_tables_and_extension(self, db: str) -> None:
         run_alembic("upgrade", "head")
 
-        assert APP_TABLES <= _existing_tables(db)
+        assert _existing_tables(db) >= APP_TABLES
         assert _has_vector_extension(db)
 
     def test_downgrade_to_base_removes_everything(self, db: str) -> None:
@@ -50,7 +50,7 @@ class TestMigrations:
 
         run_alembic("upgrade", "head")
 
-        assert APP_TABLES <= _existing_tables(db)
+        assert _existing_tables(db) >= APP_TABLES
         assert _has_vector_extension(db)
 
     def test_downgrade_one_step_removes_only_chat_tables(self, db: str) -> None:
@@ -67,4 +67,4 @@ class TestMigrations:
 
         run_alembic("upgrade", "head")
 
-        assert APP_TABLES <= _existing_tables(db)
+        assert _existing_tables(db) >= APP_TABLES

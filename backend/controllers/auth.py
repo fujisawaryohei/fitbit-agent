@@ -1,4 +1,5 @@
 import os
+from typing import Annotated
 
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends
@@ -17,7 +18,7 @@ router = APIRouter()
 @router.get("/auth/fitbit")
 @inject
 def authorization_url(
-    fitbit_service: FitbitService = Depends(Provide[Container.fitbit_service]),
+    fitbit_service: Annotated[FitbitService, Depends(Provide[Container.fitbit_service])],
 ) -> RedirectResponse:
     url, _ = fitbit_service.get_authorization_url()
     if url is None:
@@ -29,17 +30,21 @@ def authorization_url(
 @inject
 @masked_credentials("code", "state")
 def callback(
+    fitbit_service: Annotated[FitbitService, Depends(Provide[Container.fitbit_service])],
     code: str | None = None,
     state: str | None = None,
-    fitbit_service: FitbitService = Depends(Provide[Container.fitbit_service]),
 ) -> RedirectResponse:
     try:
         user = fitbit_service.exchange_code_for_token(code, state)
         redirect = RedirectResponse(url=_FRONTEND_URL, status_code=302)
-        redirect.set_cookie(key="fitbit_user_id", value=user.fitbit_user_id, httponly=True, samesite="lax")
+        redirect.set_cookie(
+            key="fitbit_user_id", value=user.fitbit_user_id, httponly=True, samesite="lax"
+        )
         redirect.set_cookie(key="fitbit_connected", value="true", httponly=False, samesite="lax")
         return redirect
-    except InvalidStateError:
-        raise HTTPException(status_code=400, detail="不正なリクエストです")
-    except StateExpiredError:
-        raise HTTPException(status_code=400, detail="認証がタイムアウトしました。再度お試しください。")
+    except InvalidStateError as e:
+        raise HTTPException(status_code=400, detail="不正なリクエストです") from e
+    except StateExpiredError as e:
+        raise HTTPException(
+            status_code=400, detail="認証がタイムアウトしました。再度お試しください。"
+        ) from e

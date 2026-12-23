@@ -38,4 +38,6 @@ class Container(containers.DeclarativeContainer):
     message_repo = providers.Factory(MessageRepository, conn=conn)
 
     fitbit_client = providers.Singleton(_create_fitbit_client)
-    fitbit_service = providers.Singleton(FitbitService, fitbit_client=fitbit_client, user_repository=user_repo)
+    fitbit_service = providers.Singleton(
+        FitbitService, fitbit_client=fitbit_client, user_repository=user_repo
+    )

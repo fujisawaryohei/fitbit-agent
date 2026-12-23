@@ -131,5 +131,8 @@ class TestCors:
     def test_empty_cors_origins_env_keeps_default(self, load_server):
         client = TestClient(load_server("").app)
 
-        assert _preflight(client, _LOCAL_ORIGIN).headers["access-control-allow-origin"] == _LOCAL_ORIGIN
+        assert (
+            _preflight(client, _LOCAL_ORIGIN).headers["access-control-allow-origin"]
+            == _LOCAL_ORIGIN
+        )
         assert "access-control-allow-origin" not in _preflight(client, "https://a.example").headers

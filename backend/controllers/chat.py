@@ -1,5 +1,6 @@
 import os
 from collections.abc import AsyncGenerator
+from typing import Annotated
 
 import psycopg2.extensions
 from dependency_injector.wiring import Provide, inject
@@ -33,9 +34,9 @@ _agent = get_agent()
 @inject
 def chat(
     request: ChatRequest,
-    fitbit_user_id: str | None = Cookie(default=None),
-    user_repo: UserRepository = Depends(Provide[Container.user_repo]),
-    chat_repo: ChatRepository = Depends(Provide[Container.chat_repo]),
+    user_repo: Annotated[UserRepository, Depends(Provide[Container.user_repo])],
+    chat_repo: Annotated[ChatRepository, Depends(Provide[Container.chat_repo])],
+    fitbit_user_id: Annotated[str | None, Cookie()] = None,
 ) -> StreamingResponse:
     if fitbit_user_id is None:
         raise HTTPException(
@@ -54,7 +55,8 @@ def chat(
             status_code=401, detail="アクセストークンの有効期限が切れています。再認証してください。"
         )
 
-    assert user.id is not None
+    if user.id is None:
+        raise RuntimeError("永続化済みのユーザーに id がありません")
     chat_id = chat_repo.insert(Chat(user_id=user.id, title=request.message[:50]))
 
     fitbit_client = FitbitClient(
@@ -83,9 +85,9 @@ def chat(
 @router.get("/chats")
 @inject
 def list_chats(
-    fitbit_user_id: str | None = Cookie(default=None),
-    user_repo: UserRepository = Depends(Provide[Container.user_repo]),
-    chat_repo: ChatRepository = Depends(Provide[Container.chat_repo]),
+    user_repo: Annotated[UserRepository, Depends(Provide[Container.user_repo])],
+    chat_repo: Annotated[ChatRepository, Depends(Provide[Container.chat_repo])],
+    fitbit_user_id: Annotated[str | None, Cookie()] = None,
 ) -> list[ChatSummaryResponse]:
     if fitbit_user_id is None:
         raise HTTPException(
@@ -99,7 +101,8 @@ def list_chats(
             status_code=401, detail="ユーザーが見つかりません。再認証してください。"
         )
 
-    assert user.id is not None
+    if user.id is None:
+        raise RuntimeError("永続化済みのユーザーに id がありません")
     chats = chat_repo.get_all(user.id)
     return [
         ChatSummaryResponse(
@@ -115,10 +118,10 @@ def list_chats(
 @inject
 def list_messages(
     chat_id: int,
-    fitbit_user_id: str | None = Cookie(default=None),
-    user_repo: UserRepository = Depends(Provide[Container.user_repo]),
-    chat_repo: ChatRepository = Depends(Provide[Container.chat_repo]),
-    message_repo: MessageRepository = Depends(Provide[Container.message_repo]),
+    user_repo: Annotated[UserRepository, Depends(Provide[Container.user_repo])],
+    chat_repo: Annotated[ChatRepository, Depends(Provide[Container.chat_repo])],
+    message_repo: Annotated[MessageRepository, Depends(Provide[Container.message_repo])],
+    fitbit_user_id: Annotated[str | None, Cookie()] = None,
 ) -> list[ChatMessageResponse]:
     if fitbit_user_id is None:
         raise HTTPException(

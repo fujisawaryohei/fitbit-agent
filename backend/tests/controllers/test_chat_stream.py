@@ -25,10 +25,12 @@ async def _run(agent: MagicMock, conn=None) -> tuple[list[dict], MagicMock, Magi
     """_sse_generator を最後まで回し、(SSE のイベント, MessageRepository のモック, release のモック) を返す。"""
     conn = conn or MagicMock()
     repo = MagicMock()
-    with patch.object(chat_module, "_agent", agent), \
-         patch.object(chat_module, "MessageRepository", return_value=repo), \
-         patch.object(chat_module, "release_connection") as release, \
-         patch.object(chat_module, "set_fitbit_client"):
+    with (
+        patch.object(chat_module, "_agent", agent),
+        patch.object(chat_module, "MessageRepository", return_value=repo),
+        patch.object(chat_module, "release_connection") as release,
+        patch.object(chat_module, "set_fitbit_client"),
+    ):
         events = [
             json.loads(raw.removeprefix("data: ").strip())
             async for raw in chat_module._sse_generator(
@@ -61,7 +63,7 @@ class TestSseChunks:
         assert all(e["session_id"] == "7" for e in events)
 
     async def test_list_content_blocks_are_joined_into_one_chunk(self):
-        blocks = [
+        blocks: list[str | dict[str, str]] = [
             {"type": "text", "text": "朝は"},
             {"type": "tool_use", "id": "x"},  # text が無いブロックは空文字として扱われる
             {"type": "text", "text": "元気です"},
@@ -173,12 +175,16 @@ class TestSseErrorAndRelease:
         release.assert_called_once_with(conn)
 
     async def test_connection_released_when_consumer_stops_early(self):
-        agent = _agent_yielding((AIMessage(content="a"), AGENT_META), (AIMessage(content="b"), AGENT_META))
+        agent = _agent_yielding(
+            (AIMessage(content="a"), AGENT_META), (AIMessage(content="b"), AGENT_META)
+        )
         conn = MagicMock()
-        with patch.object(chat_module, "_agent", agent), \
-             patch.object(chat_module, "MessageRepository", return_value=MagicMock()), \
-             patch.object(chat_module, "release_connection") as release, \
-             patch.object(chat_module, "set_fitbit_client"):
+        with (
+            patch.object(chat_module, "_agent", agent),
+            patch.object(chat_module, "MessageRepository", return_value=MagicMock()),
+            patch.object(chat_module, "release_connection") as release,
+            patch.object(chat_module, "set_fitbit_client"),
+        ):
             gen = chat_module._sse_generator(
                 message="m", user_id=1, chat_id=1, conn=conn, fitbit_client=MagicMock()
             )

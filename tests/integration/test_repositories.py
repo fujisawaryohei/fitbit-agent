@@ -1,9 +1,10 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 import psycopg2
 import psycopg2.errors
 import psycopg2.extensions
 import pytest
+from psycopg2 import sql
 
 from backend.models.chat import Chat
 from backend.models.message import Message
@@ -21,7 +22,7 @@ def make_user(fitbit_user_id: str = "ABC123", **overrides: object) -> User:
         "fitbit_user_id": fitbit_user_id,
         "access_token": "access-1",
         "refresh_token": "refresh-1",
-        "token_expires_at": datetime(2030, 1, 2, 3, 4, 5, tzinfo=timezone.utc),
+        "token_expires_at": datetime(2030, 1, 2, 3, 4, 5, tzinfo=UTC),
         "scope": "activity heartrate",
     }
     fields.update(overrides)
@@ -30,7 +31,7 @@ def make_user(fitbit_user_id: str = "ABC123", **overrides: object) -> User:
 
 def count_rows(conn: psycopg2.extensions.connection, table: str) -> int:
     with conn.cursor() as cur:
-        cur.execute(f"SELECT COUNT(*) FROM {table}")
+        cur.execute(sql.SQL("SELECT COUNT(*) FROM {}").format(sql.Identifier(table)))
         row = cur.fetchone()
     assert row is not None
     return int(row[0])
@@ -40,7 +41,8 @@ def create_user(conn: psycopg2.extensions.connection, fitbit_user_id: str = "ABC
     repo = UserRepository(conn)
     repo.upsert(make_user(fitbit_user_id))
     found = repo.find_by_fitbit_user_id(fitbit_user_id)
-    assert found is not None and found.id is not None
+    assert found is not None
+    assert found.id is not None
     return found.id
 
 
@@ -59,8 +61,9 @@ class TestUserRepository:
         assert found.access_token == "access-1"
         assert found.refresh_token == "refresh-1"
         assert found.scope == "activity heartrate"
-        assert found.token_expires_at == datetime(2030, 1, 2, 3, 4, 5, tzinfo=timezone.utc)
-        assert found.created_at is not None and found.updated_at is not None
+        assert found.token_expires_at == datetime(2030, 1, 2, 3, 4, 5, tzinfo=UTC)
+        assert found.created_at is not None
+        assert found.updated_at is not None
 
     def test_find_unknown_user_returns_none(self, conn: psycopg2.extensions.connection) -> None:
         assert UserRepository(conn).find_by_fitbit_user_id("nobody") is None
@@ -78,20 +81,22 @@ class TestUserRepository:
                 access_token="access-2",
                 refresh_token="refresh-2",
                 scope="sleep",
-                token_expires_at=datetime(2031, 5, 6, 7, 8, 9, tzinfo=timezone.utc),
+                token_expires_at=datetime(2031, 5, 6, 7, 8, 9, tzinfo=UTC),
             )
         )
         second = repo.find_by_fitbit_user_id("ABC123")
 
         assert count_rows(conn, "users") == 1
-        assert second is not None and first.updated_at is not None
+        assert second is not None
+        assert first.updated_at is not None
         assert second.id == first.id
         assert second.access_token == "access-2"
         assert second.refresh_token == "refresh-2"
         assert second.scope == "sleep"
-        assert second.token_expires_at == datetime(2031, 5, 6, 7, 8, 9, tzinfo=timezone.utc)
+        assert second.token_expires_at == datetime(2031, 5, 6, 7, 8, 9, tzinfo=UTC)
         assert second.created_at == first.created_at
-        assert second.updated_at is not None and second.updated_at > first.updated_at
+        assert second.updated_at is not None
+        assert second.updated_at > first.updated_at
 
     def test_update_tokens_changes_only_tokens_of_that_user(
         self, conn: psycopg2.extensions.connection
@@ -100,20 +105,23 @@ class TestUserRepository:
         repo.upsert(make_user("ABC123"))
         repo.upsert(make_user("OTHER"))
         before = repo.find_by_fitbit_user_id("ABC123")
-        assert before is not None and before.updated_at is not None
-        new_expiry = datetime(2032, 1, 1, 0, 0, 0, tzinfo=timezone.utc)
+        assert before is not None
+        assert before.updated_at is not None
+        new_expiry = datetime(2032, 1, 1, 0, 0, 0, tzinfo=UTC)
 
         repo.update_tokens("ABC123", "access-new", "refresh-new", new_expiry)
         after = repo.find_by_fitbit_user_id("ABC123")
         other = repo.find_by_fitbit_user_id("OTHER")
 
-        assert after is not None and after.updated_at is not None
+        assert after is not None
+        assert after.updated_at is not None
         assert after.access_token == "access-new"
         assert after.refresh_token == "refresh-new"
         assert after.token_expires_at == new_expiry
         assert after.scope == before.scope
         assert after.updated_at > before.updated_at
-        assert other is not None and other.access_token == "access-1"
+        assert other is not None
+        assert other.access_token == "access-1"
 
     def test_timezone_aware_datetime_round_trips_as_same_instant(
         self, conn: psycopg2.extensions.connection
@@ -127,7 +135,7 @@ class TestUserRepository:
         assert found is not None
         assert found.token_expires_at.utcoffset() is not None
         assert found.token_expires_at == expires
-        assert found.token_expires_at.astimezone(timezone.utc).hour == 3
+        assert found.token_expires_at.astimezone(UTC).hour == 3
 
 
 class TestChatRepository:
@@ -144,7 +152,8 @@ class TestChatRepository:
         assert found.id == chat_id
         assert found.user_id == user_id
         assert found.title == "睡眠について"
-        assert found.created_at is not None and found.updated_at is not None
+        assert found.created_at is not None
+        assert found.updated_at is not None
         assert found.created_at.utcoffset() is not None
 
     def test_find_unknown_chat_returns_none(self, conn: psycopg2.extensions.connection) -> None:

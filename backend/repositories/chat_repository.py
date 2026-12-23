@@ -62,7 +62,8 @@ class ChatRepository:
             )
             row = cur.fetchone()
         self.conn.commit()
-        assert row is not None
+        if row is None:
+            raise RuntimeError("INSERT ... RETURNING id が行を返しませんでした")
         return int(row[0])
 
     def delete_by_id(self, id: int) -> None:

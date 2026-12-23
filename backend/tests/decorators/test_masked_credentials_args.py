@@ -2,7 +2,7 @@ import logging
 
 import pytest
 
-from backend.decorators.masked_credentials import _MaskedCredentialsFilter, _masked_params
+from backend.decorators.masked_credentials import _masked_params, _MaskedCredentialsFilter
 
 
 @pytest.fixture(autouse=True)
@@ -16,9 +16,7 @@ class TestNonTupleArgs:
     def test_dict_args_are_left_untouched_and_record_is_kept(self):
         _masked_params.add("code")
         args = {"path": "/auth/callback?code=abc123"}
-        record = logging.LogRecord(
-            "uvicorn.access", logging.INFO, "", 0, "%(path)s", (args,), None
-        )
+        record = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, "%(path)s", (args,), None)
 
         assert _MaskedCredentialsFilter().filter(record) is True
         assert record.args == {"path": "/auth/callback?code=abc123"}

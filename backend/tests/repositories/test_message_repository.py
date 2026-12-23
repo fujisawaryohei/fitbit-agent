@@ -1,11 +1,11 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import MagicMock
 
 from backend.models.message import Message
 from backend.models.message_role import MessageRole
 from backend.repositories.message_repository import MessageRepository
 
-CREATED_AT = datetime(2026, 1, 1, tzinfo=timezone.utc)
+CREATED_AT = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def make_mock_conn():
@@ -58,9 +58,7 @@ class TestInsert:
                 INSERT INTO messages (chat_id, role, content, created_at)
                 VALUES (%s, %s, %s, NOW())
                 """
-        cursor.execute.assert_called_with(
-            expected_sql, [1, MessageRole.USER, "今日の歩数は？"]
-        )
+        cursor.execute.assert_called_with(expected_sql, [1, MessageRole.USER, "今日の歩数は？"])
         conn.commit.assert_called_once()
 
     def test_insert_assistant_message(self):

@@ -9,7 +9,7 @@ from backend.schemas.auth import TokenResponse
 
 BASE_URL = "https://api.fitbit.com/1/user/-"
 AUTH_URL = "https://www.fitbit.com/oauth2/authorize"
-TOKEN_URL = "https://api.fitbit.com/oauth2/token"
+TOKEN_URL = "https://api.fitbit.com/oauth2/token"  # noqa: S105 URL でありパスワードではない
 
 
 class FitbitClient:

@@ -6,8 +6,8 @@ from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemM
 from langgraph.graph import END
 from langgraph.prebuilt import ToolNode
 
-from agent.state import AgentState
 from agent.memory.manager import save_memory, search_memories
+from agent.state import AgentState
 from agent.tools.fitbit_tools import (
     get_calories_burned,
     get_calories_in,
@@ -27,7 +27,8 @@ load_dotenv()
 def _extract_text(content: object) -> str:
     if isinstance(content, list):
         return "".join(
-            block.get("text", "") for block in content
+            block.get("text", "")
+            for block in content
             if isinstance(block, dict) and block.get("type") == "text"
         )
     return str(content)
@@ -44,7 +45,9 @@ _tools = [
     get_weekly_progress,
 ]
 
-_llm = ChatBedrockConverse(model="jp.anthropic.claude-haiku-4-5-20251001-v1:0", region_name="ap-northeast-1").bind_tools(_tools)
+_llm = ChatBedrockConverse(
+    model="jp.anthropic.claude-haiku-4-5-20251001-v1:0", region_name="ap-northeast-1"
+).bind_tools(_tools)
 
 
 def agent_node(state: AgentState) -> dict[str, list[AnyMessage]]:
@@ -71,8 +74,8 @@ def agent_node(state: AgentState) -> dict[str, list[AnyMessage]]:
     """).strip()
     injected = [_extract_text(m.content) for m in state.messages if isinstance(m, SystemMessage)]
     conversation = [m for m in state.messages if not isinstance(m, SystemMessage)]
-    full_prompt = "\n\n".join([system_prompt] + injected)
-    messages: list[AnyMessage] = [SystemMessage(content=full_prompt)] + conversation
+    full_prompt = "\n\n".join([system_prompt, *injected])
+    messages: list[AnyMessage] = [SystemMessage(content=full_prompt), *conversation]
     response = _llm.invoke(messages)
     return {"messages": [response]}
 
@@ -99,7 +102,9 @@ def memory_inject_node(state: AgentState) -> dict[str, list[AnyMessage]]:
 
 
 def memory_save_node(state: AgentState) -> dict[str, list[AnyMessage]]:
-    _summary_llm = ChatBedrockConverse(model="jp.anthropic.claude-haiku-4-5-20251001-v1:0", region_name="ap-northeast-1")
+    _summary_llm = ChatBedrockConverse(
+        model="jp.anthropic.claude-haiku-4-5-20251001-v1:0", region_name="ap-northeast-1"
+    )
     conversation = "\n".join(
         f"{'User' if isinstance(m, HumanMessage) else 'Assistant'}: {_extract_text(m.content)}"
         for m in state.messages

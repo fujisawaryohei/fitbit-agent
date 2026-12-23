@@ -62,8 +62,10 @@ class TestSaveMemory:
         s1 = [content for session, content in rows if session == "s1"]
 
         assert len(s1) == MEMORY_CAP
-        assert "m0" not in s1 and "m1" not in s1
-        assert s1[0] == "m2" and s1[-1] == f"m{MEMORY_CAP + 1}"
+        assert "m0" not in s1
+        assert "m1" not in s1
+        assert s1[0] == "m2"
+        assert s1[-1] == f"m{MEMORY_CAP + 1}"
         assert ("other", "other-0") in rows
 
     def test_failure_does_not_raise_and_saves_nothing(

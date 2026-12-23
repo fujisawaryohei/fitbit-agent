@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from backend.schemas.auth import TokenResponse
 
@@ -16,9 +16,9 @@ def _token(expires_in: int) -> TokenResponse:
 
 class TestExpiresAt:
     def test_is_now_plus_expires_in_seconds(self):
-        before = datetime.now(timezone.utc)
+        before = datetime.now(UTC)
         result = _token(28800).expires_at()
-        after = datetime.now(timezone.utc)
+        after = datetime.now(UTC)
 
         assert before + timedelta(seconds=28800) <= result <= after + timedelta(seconds=28800)
 
@@ -26,8 +26,8 @@ class TestExpiresAt:
         assert _token(60).expires_at().utcoffset() == timedelta(0)
 
     def test_zero_expires_in_is_now(self):
-        before = datetime.now(timezone.utc)
+        before = datetime.now(UTC)
         result = _token(0).expires_at()
-        after = datetime.now(timezone.utc)
+        after = datetime.now(UTC)
 
         assert before <= result <= after

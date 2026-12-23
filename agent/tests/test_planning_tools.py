@@ -49,11 +49,11 @@ class TestCalculateCalorieDeficit:
             invoke(70.0, 70.0)
 
     def test_error_pace_too_high(self) -> None:
-        with pytest.raises(ValueError, match="pace_kg_per_week は 0.1〜1.0"):
+        with pytest.raises(ValueError, match=r"pace_kg_per_week は 0\.1〜1\.0"):
             invoke(75.0, 70.0, pace=1.1)
 
     def test_error_pace_too_low(self) -> None:
-        with pytest.raises(ValueError, match="pace_kg_per_week は 0.1〜1.0"):
+        with pytest.raises(ValueError, match=r"pace_kg_per_week は 0\.1〜1\.0"):
             invoke(75.0, 70.0, pace=0.05)
 
     def test_total_loss_kg(self) -> None:

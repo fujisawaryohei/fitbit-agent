@@ -47,15 +47,24 @@ export default function NewChatModal({ isOpen, onClose, onChatCreated }: NewChat
   }
 
   return (
+    // 背景クリックと Escape キーで閉じる（キーイベントはモーダル内の要素からバブリングしてくる）
     <div
+      role="presentation"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      onClick={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+      }}
     >
-      <div
-        className="w-full max-w-md rounded-lg bg-white p-5 shadow-lg"
-        onClick={(e) => e.stopPropagation()}
+      <dialog
+        open
+        aria-modal="true"
+        aria-labelledby="new-chat-modal-title"
+        className="relative w-full max-w-md rounded-lg bg-white p-5 text-gray-900 shadow-lg"
       >
-        <h2 className="mb-3 text-base font-semibold text-gray-900">
+        <h2 id="new-chat-modal-title" className="mb-3 text-base font-semibold text-gray-900">
           新しいチャット
         </h2>
         <textarea
@@ -85,7 +94,7 @@ export default function NewChatModal({ isOpen, onClose, onChatCreated }: NewChat
             {streaming ? "送信中..." : "送信"}
           </button>
         </div>
-      </div>
+      </dialog>
     </div>
   );
 }

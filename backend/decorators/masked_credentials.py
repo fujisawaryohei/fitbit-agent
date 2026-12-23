@@ -2,11 +2,15 @@ import logging
 import re
 from collections.abc import Callable
 from functools import wraps
+from typing import ParamSpec, TypeVar
+
+P = ParamSpec("P")
+R = TypeVar("R")
 
 _masked_params: set[str] = set()
 
 
-def masked_credentials(*params: str) -> Callable:
+def masked_credentials(*params: str) -> Callable[[Callable[P, R]], Callable[P, R]]:
     """指定したクエリパラメータ値をアクセスログでマスクするデコレーター。
 
     Usage:
@@ -14,14 +18,16 @@ def masked_credentials(*params: str) -> Callable:
         @masked_credentials("code", "state")
         def callback(code: str, state: str): ...
     """
-    def decorator(func: Callable) -> Callable:
+
+    def decorator(func: Callable[P, R]) -> Callable[P, R]:
         _masked_params.update(params)
 
         @wraps(func)
-        def wrapper(*args, **kwargs):  # type: ignore[no-untyped-def]
+        def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
             return func(*args, **kwargs)
 
         return wrapper
+
     return decorator
 
 

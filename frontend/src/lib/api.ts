@@ -58,6 +58,8 @@ export async function streamChat(
   let buffer = "";
 
   while (true) {
+    // ストリームは順番に読むしかないので、ループ内の await は意図どおり
+    // oxlint-disable-next-line eslint/no-await-in-loop
     const { done, value } = await reader.read();
     if (done) break;
 
