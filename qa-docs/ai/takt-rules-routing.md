@@ -1,5 +1,7 @@
 # TAKT の rules とルーティングの仕組み
 
+> **注記（2026-12-25）**: このプロジェクトでは現在 Codex と TAKT を使っていない。ここで扱っている TAKT のワークフロー（`.takt/`）と `scripts/takt-watch.sh` は削除済み。Claude と Codex の相互レビューを検討したときの調査記録として残している。
+
 TAKT（[nrslib/takt](https://github.com/nrslib/takt)）のワークフローにおける `rules` の役割と、
 ステップ間ルーティングがどう決定されるかを、ソースコードを読んで整理したもの。
 
