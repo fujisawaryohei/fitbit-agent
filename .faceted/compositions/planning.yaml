@@ -1,6 +1,7 @@
 # 実装プランニング用 composition
 name: planning
-description: 実装プランニング用。依存・リスクを洗い出しフェーズ分解した計画を作る。
+# name / description などの frontmatter は templates/planning/ 側に置く
+template: planning
 persona: planner
 policies:
   - code-quality

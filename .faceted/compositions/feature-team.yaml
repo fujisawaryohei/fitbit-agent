@@ -1,6 +1,7 @@
 # Issue からチーム自動起動する composition（オーケストレーター視点）
 name: feature-team
-description: Issue番号/タスクリストからバックエンド・フロントエンドのエージェントチームを自動起動する。
+# name / description などの frontmatter は templates/feature-team/ 側に置く
+template: feature-team
 persona: planner
 policies:
   - testing

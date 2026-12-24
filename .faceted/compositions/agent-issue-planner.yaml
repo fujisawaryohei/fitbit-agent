@@ -1,0 +1,10 @@
+# issue-create から呼ばれる仕様策定サブエージェント（.claude/agents/issue-planner.md を生成）
+name: agent-issue-planner
+# name / description / tools / model などの frontmatter は templates/agent-issue-planner/ 側に置く
+template: agent-issue-planner
+persona: issue-planner
+knowledge:
+  - project-backend
+  - project-frontend
+output-contracts:
+  - issue

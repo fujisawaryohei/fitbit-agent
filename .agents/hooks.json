@@ -1,0 +1,30 @@
+{
+  "lint": {
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./hooks/lint.sh post-tool",
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "./hooks/lint.sh pre-invocation",
+        "timeout": 120
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "./hooks/lint.sh stop",
+        "timeout": 120
+      }
+    ]
+  }
+}

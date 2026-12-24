@@ -1,6 +1,7 @@
 # セキュリティレビュー用 composition
 name: security-review
-description: セキュリティレビュー用。シークレット混入・インジェクション・OWASP Top 10 を検出する。
+# name / description などの frontmatter は templates/security-review/ 側に置く
+template: security-review
 persona: security-reviewer
 policies:
   - security

@@ -12,7 +12,7 @@ frontend/src/
 │   ├── page.tsx             # トップ（Chat コンポーネント）
 │   ├── chat/[chat_id]/      # 動的ルート
 │   └── api/chat/route.ts    # Route Handler（SSE プロキシ）
-├── components/              # Chat, ChatHistory, NewChatModal, MessageList, MessageInput, FitbitStatus
+├── components/              # Chat, ChatHistory, ChatList, NewChatModal, MessageList, MessageInput, FitbitStatus
 ├── lib/api.ts              # fetchChats, fetchMessages, streamChat
 └── types/chat.ts           # Message, Chat, ChatMessage, SSEChunk
 ```
@@ -47,4 +47,6 @@ type SSEChunk = {
 - ブランドカラー `#00B0B9`（Fitbit テーマ色）: `bg-[#00B0B9]` / `text-[#00B0B9]` / `focus:border-[#00B0B9]`
 
 ## 検証コマンド
+- リンター: `cd frontend && npx oxlint && npx eslint`
 - 型チェック: `cd frontend && npx tsc --noEmit`
+- ビルド: `cd frontend && npx next build`
