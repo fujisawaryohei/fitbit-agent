@@ -1,0 +1,65 @@
+# Databricks Asset Bundles (DABs) 設定ファイル
+# ドキュメント: https://docs.databricks.com/dev-tools/bundles/
+#
+# セキュリティ方針（Security Baseline 準拠）:
+# - 認証は OAuth U2M（`databricks auth login --host https://<workspace-host> --profile <profile>`）を使用する
+# - ワークスペース URL・トークン・API キー等の機密情報は本ファイルに直書きしない（~/.databrickscfg または Databricks Secrets を使用）
+# - デフォルトターゲットは必ず安全な `dev`（mode: development）とする（Fail-Safe Default）
+# - コンピュートは Serverless Compute 前提（Classic Cluster ID は定義しない）
+
+bundle:
+  name: fitbit-agent-databricks
+
+# リポジトリ内の既存アプリ・ドキュメント・設定ファイルを Databricks ワークスペースへ誤同期しないための除外設定
+sync:
+  exclude:
+    - "agent/"
+    - "backend/"
+    - "frontend/"
+    - "aidlc-docs/"
+    - ".aidlc-rule-details/"
+    - ".agents/"
+    - ".claude/"
+    - ".vscode/"
+    - ".github/"
+    - ".env*"
+    - ".venv/"
+    - "docker-compose*.yml"
+    - "Makefile"
+    - "server.py"
+    - "pyproject.toml"
+    - "uv.lock"
+    - "README.md"
+    - "CLAUDE.md"
+    - "AGENTS.md"
+
+# 将来 databricks/resources/*.yml にジョブ・パイプライン定義を追加した際に有効化する
+# include:
+#   - databricks/resources/*.yml
+
+variables:
+  catalog:
+    description: "Unity Catalog 名（将来の Fitbit データ格納先）"
+    default: "dev_fitbit"
+  schema:
+    description: "Unity Catalog スキーマ名"
+    default: "health_data"
+
+targets:
+  # 開発環境（デフォルト・Fail-Safe）
+  # ローカルの ~/.databrickscfg の DEFAULT プロファイルを参照する（別名プロファイルを使う場合は変更可）
+  dev:
+    mode: development
+    default: true
+    workspace:
+      profile: DEFAULT
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+
+  # 本番環境（明示的に `-t prod` 指定時のみ対象）
+  # 本番デプロイ時は最小権限の Service Principal（OAuth M2M）と専用プロファイルを使用すること
+  prod:
+    mode: production
+    variables:
+      catalog: "prod_fitbit"
+    workspace:
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}

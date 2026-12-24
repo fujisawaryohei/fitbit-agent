@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Databricks VS Code 開発環境構築 — 要件・進行ガイド</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-alt: #f0f4fa;
+      --text: #1b2432;
+      --muted: #5a667a;
+      --border: #dfe5f0;
+      --primary: #e84c22; /* Databricks coral-orange */
+      --primary-soft: #fff1ed;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --green: #15803d;
+      --green-soft: #ecfdf3;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(27, 36, 50, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 36px 20px 72px;
+    }
+
+    /* Header */
+    .hero {
+      background: linear-gradient(135deg, #1b2432 0%, #273449 65%, #3d2a2a 100%);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 32px 36px;
+      margin-bottom: 28px;
+      box-shadow: 0 10px 28px rgba(27, 36, 50, 0.16);
+    }
+    .hero-badge {
+      display: inline-block;
+      background: rgba(232, 76, 34, 0.22);
+      border: 1px solid rgba(255, 138, 101, 0.55);
+      color: #ffd5c8;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 26px;
+      line-height: 1.35;
+    }
+    .hero p {
+      margin: 0;
+      color: #d6deeb;
+      font-size: 15px;
+    }
+
+    /* Stepper */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+    .step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 12px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+    .step.done {
+      border-color: #86efac;
+      background: var(--green-soft);
+    }
+    .step.current {
+      border: 2px solid var(--primary);
+      background: var(--primary-soft);
+    }
+    .step-num {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .step.done .step-num { color: var(--green); }
+    .step.current .step-num { color: var(--primary); }
+    .step-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .step-status {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .step.current .step-status { color: var(--primary); font-weight: 700; }
+
+    /* Sections */
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px 28px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+    }
+    h2 {
+      margin: 0 0 16px;
+      font-size: 19px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--surface-alt);
+    }
+    h3 {
+      margin: 18px 0 8px;
+      font-size: 15px;
+      color: var(--text);
+    }
+    p { margin: 0 0 12px; }
+
+    /* Callout */
+    .callout {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin: 14px 0;
+      font-size: 14px;
+    }
+    .callout.action {
+      background: var(--primary-soft);
+      border-left-color: var(--primary);
+    }
+
+    /* Architecture Diagram (HTML/CSS boxes) */
+    .arch-grid {
+      display: grid;
+      grid-template-columns: 1fr 40px 1fr 40px 1fr;
+      align-items: center;
+      gap: 8px;
+      margin: 18px 0 8px;
+    }
+    .arch-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      background: var(--surface-alt);
+    }
+    .arch-box.highlight {
+      background: var(--primary-soft);
+      border-color: #f9b49e;
+    }
+    .arch-box.cloud {
+      background: var(--accent-soft);
+      border-color: #bfdbfe;
+    }
+    .arch-box-title {
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+    .arch-box ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .arch-arrow {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    /* Cards Grid */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .card-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      color: #334155;
+      margin-bottom: 8px;
+    }
+    .card-tag.sec {
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid #bbf7d0;
+    }
+    .card h4 {
+      margin: 0 0 6px;
+      font-size: 15px;
+    }
+    .card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    /* Code / Tree */
+    pre {
+      background: #18202c;
+      color: #e6edf7;
+      padding: 18px 20px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.65;
+      margin: 12px 0;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: #eef2f7;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.9em;
+    }
+    pre code {
+      background: transparent;
+      padding: 0;
+    }
+
+    /* Table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+    th, td {
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-alt);
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    /* Timeline */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .tl-item {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 16px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+    .tl-phase {
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--accent);
+    }
+    .tl-desc {
+      font-size: 14px;
+    }
+    .tl-desc ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    /* Details */
+    details {
+      margin-top: 14px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .badge-ok {
+      display: inline-block;
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid #bbf7d0;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .badge-na {
+      display: inline-block;
+      background: #f1f5f9;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    @media (max-width: 760px) {
+      .stepper { grid-template-columns: 1fr 1fr; }
+      .arch-grid { grid-template-columns: 1fr; }
+      .arch-arrow { transform: rotate(90deg); }
+      .tl-item { grid-template-columns: 1fr; gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Hero -->
+    <header class="hero">
+      <div class="hero-badge">AI-DLC INCEPTION PHASE — 要件レビュー待ち</div>
+      <h1>Databricks × VS Code 開発環境構築ガイド</h1>
+      <p>
+        <strong>fitbit-agent</strong> リポジトリに、Databricks（DABs / VS Code 拡張 / Databricks Connect / Serverless）を
+        安全かつ最小構成で組み込むための要件と、これからの作業ステップを整理しました。
+      </p>
+    </header>
+
+    <!-- Progress Stepper -->
+    <div class="stepper" aria-label="進行状況">
+      <div class="step done">
+        <div class="step-num">Step 1</div>
+        <div class="step-title">Workspace Detection</div>
+        <div class="step-status">✓ 完了</div>
+      </div>
+      <div class="step current">
+        <div class="step-num">Step 2（今ここ）</div>
+        <div class="step-title">Requirements Analysis</div>
+        <div class="step-status">レビュー・承認待ち</div>
+      </div>
+      <div class="step">
+        <div class="step-num">Step 3</div>
+        <div class="step-title">Workflow Planning</div>
+        <div class="step-status">次に実行</div>
+      </div>
+      <div class="step">
+        <div class="step-num">Step 4</div>
+        <div class="step-title">Code Generation</div>
+        <div class="step-status">環境ファイル作成</div>
+      </div>
+      <div class="step">
+        <div class="step-num">Step 5</div>
+        <div class="step-title">Build &amp; Test</div>
+        <div class="step-status">疎通・検証手順</div>
+      </div>
+    </div>
+
+    <!-- 1. Background & Architecture -->
+    <section>
+      <h2>1. 全体像と設計のポイント</h2>
+      <p>
+        将来的に <strong>Fitbit API → Databricks（身体データ蓄積）→ Fitbit Agent から Genie へ A2A 連携</strong> を行う前提で、
+        まずは <strong>VS Code で Databricks を開発・デバッグ・デプロイできる最小基盤</strong> を構築します。
+      </p>
+
+      <div class="callout">
+        <strong>なぜ <code>databricks/</code> を独立した Python 環境に分けるのか？</strong><br />
+        既存の <code>fitbit-agent</code> は Python 3.13（FastAPI / LangGraph）を使用していますが、
+        Databricks Connect（Serverless Compute 対応版）は <strong>Python 3.12</strong> とのマイナーバージョン一致が求められます。
+        サブディレクトリで <code>uv</code> 環境を分離することで、既存アプリに影響を与えずに安全に共存できます。
+      </div>
+
+      <div class="arch-grid">
+        <div class="arch-box">
+          <div class="arch-box-title">既存 fitbit-agent（変更なし）</div>
+          <ul>
+            <li>Python 3.13 / <code>uv</code></li>
+            <li>FastAPI + LangGraph</li>
+            <li>Next.js フロントエンド</li>
+            <li>PostgreSQL + pgvector</li>
+          </ul>
+        </div>
+        <div class="arch-arrow">+</div>
+        <div class="arch-box highlight">
+          <div class="arch-box-title">新規 databricks/ サブプロジェクト</div>
+          <ul>
+            <li>Python 3.12 / 独立 <code>uv</code> 環境</li>
+            <li><code>databricks-connect</code></li>
+            <li><code>databricks.yml</code>（DABs）</li>
+            <li>VS Code Multi-Root 対応</li>
+          </ul>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-box cloud">
+          <div class="arch-box-title">Databricks Workspace</div>
+          <ul>
+            <li>認証: <strong>OAuth U2M</strong>（HTTPS）</li>
+            <li>実行: <strong>Serverless Compute</strong></li>
+            <li>DABs デプロイ / 拡張同期 / Connect デバッグ</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Functional Requirements -->
+    <section>
+      <h2>2. 確定した要件（ご回答内容のまとめ）</h2>
+      <div class="cards">
+        <div class="card">
+          <span class="card-tag">FR-01 / 環境分離</span>
+          <h4>Python 3.12 独立 uv 環境</h4>
+          <p><code>databricks/pyproject.toml</code> と <code>.python-version</code> を新設し、Serverless 互換の <code>databricks-connect</code> を導入します。</p>
+        </div>
+        <div class="card">
+          <span class="card-tag">FR-02 / DABs</span>
+          <h4>databricks.yml（Serverless）</h4>
+          <p><code>dev</code>（デフォルト）と <code>prod</code> を分離した DABs テンプレートを作成。クラスタ ID のハードコードは不要です。</p>
+        </div>
+        <div class="card">
+          <span class="card-tag">FR-03・04 / VS Code</span>
+          <h4>3つの開発方式すべてに対応</h4>
+          <p>① DABs デプロイ、② VS Code 拡張での同期・リモート実行、③ Databricks Connect によるローカルデバッグを統合します。</p>
+        </div>
+        <div class="card">
+          <span class="card-tag">FR-05 / 認証</span>
+          <h4>OAuth U2M（ブラウザログイン）</h4>
+          <p><code>databricks auth login</code> による短命トークン方式を採用。PAT をコードや設定に直書きしません。</p>
+        </div>
+        <div class="card">
+          <span class="card-tag">FR-06 / Git管理</span>
+          <h4>.gitignore の最適化</h4>
+          <p>共有すべき <code>.vscode/extensions.json</code> 等を Git 管理対象にし、<code>.databricks/</code> や認証・キャッシュは確実に除外します。</p>
+        </div>
+        <div class="card">
+          <span class="card-tag">FR-07 / ドキュメント</span>
+          <h4>最小構成のセットアップ手順</h4>
+          <p>不要なサンプルコードは入れず、CLI 導入 → OAuth ログイン → VS Code 接続 → 疎通確認までの手順を整理します。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Security Baseline -->
+    <section>
+      <h2>3. セキュリティ対策（Security Baseline 適用）</h2>
+      <p>
+        ご回答（Q8: Yes）に基づき、今回の環境構築に該当する <strong>8 つの SECURITY ルール</strong> を必須要件として組み込んでいます（ブロッキング指摘なし）。
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 130px;">ルール ID</th>
+            <th style="width: 110px;">判定</th>
+            <th>本環境での具体的な対策</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>SECURITY-01</strong></td>
+            <td><span class="badge-ok">Compliant</span></td>
+            <td>Databricks 接続 URL は <code>https://</code>（TLS 1.2+）のみを使用</td>
+          </tr>
+          <tr>
+            <td><strong>SECURITY-06</strong></td>
+            <td><span class="badge-ok">Compliant</span></td>
+            <td><code>dev</code> / <code>prod</code> ターゲット分離と最小権限（Service Principal 等）の指針明記</td>
+          </tr>
+          <tr>
+            <td><strong>SECURITY-09</strong></td>
+            <td><span class="badge-ok">Compliant</span></td>
+            <td>デフォルト認証情報・実ワークスペース URL の直書き禁止、最新サポート版・最小構成の徹底</td>
+          </tr>
+          <tr>
+            <td><strong>SECURITY-10</strong></td>
+            <td><span class="badge-ok">Compliant</span></td>
+            <td><code>uv.lock</code> による依存ピン留め、公式配布元のみ利用、脆弱性スキャン手順の明記</td>
+          </tr>
+          <tr>
+            <td><strong>SECURITY-11</strong></td>
+            <td><span class="badge-ok">Compliant</span></td>
+            <td>認証と設定の分離、誤コミット防止（<code>.gitignore</code>）および本番誤デプロイ防止設計</td>
+          </tr>
+          <tr>
+            <td><strong>SECURITY-12</strong></td>
+            <td><span class="badge-ok">Compliant</span></td>
+            <td>静的 PAT ではなく OAuth U2M を採用。将来の Fitbit API キーは Databricks Secrets 利用を明記</td>
+          </tr>
+          <tr>
+            <td><strong>SECURITY-13</strong></td>
+            <td><span class="badge-ok">Compliant</span></td>
+            <td>公式 VS Code 拡張パブリッシャ ID 指定（<code>databricks.databricks</code> 等）および lock ハッシュ検証</td>
+          </tr>
+          <tr>
+            <td><strong>SECURITY-15</strong></td>
+            <td><span class="badge-ok">Compliant</span></td>
+            <td><code>dev</code>（<code>mode: development</code>）をデフォルトにする Fail-Safe 設計・未認証時の安全停止</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <details>
+        <summary>対象外（N/A）と判定した 7 ルールの理由を見る</summary>
+        <table style="margin-top: 8px;">
+          <tbody>
+            <tr><td><strong>SECURITY-02</strong></td><td><span class="badge-na">N/A</span></td><td>ロードバランサー / API Gateway / CDN 等の定義なし</td></tr>
+            <tr><td><strong>SECURITY-03</strong></td><td><span class="badge-na">N/A</span></td><td>最小構成の環境整備でありデプロイ対象アプリコードは未作成</td></tr>
+            <tr><td><strong>SECURITY-04</strong></td><td><span class="badge-na">N/A</span></td><td>HTML を配信する Web エンドポイントなし</td></tr>
+            <tr><td><strong>SECURITY-05</strong></td><td><span class="badge-na">N/A</span></td><td>新規 API エンドポイント実装なし</td></tr>
+            <tr><td><strong>SECURITY-07</strong></td><td><span class="badge-na">N/A</span></td><td>クラウドネットワーク（SG / NACL / VPC）定義なし</td></tr>
+            <tr><td><strong>SECURITY-08</strong></td><td><span class="badge-na">N/A</span></td><td>アプリ層 HTTP コントローラー / ルート実装なし</td></tr>
+            <tr><td><strong>SECURITY-14</strong></td><td><span class="badge-na">N/A</span></td><td>運用監視・アラート基盤の構築はスコープ外</td></tr>
+          </tbody>
+        </table>
+      </details>
+    </section>
+
+    <!-- 4. Planned Files -->
+    <section>
+      <h2>4. これから作成・更新するファイル一覧</h2>
+      <pre><code>fitbit-agent/
+├── .gitignore                        # 更新: 共有 .vscode/ を許可、.databricks/・認証ファイルを除外
+├── fitbit-agent.code-workspace       # 新規: ルートと databricks/ を扱う Multi-Root Workspace
+├── .vscode/
+│   ├── extensions.json               # 新規: Databricks / Python / Pylance / Jupyter / Ruff 推奨拡張
+│   └── settings.json                 # 新規: プロジェクト共通の VS Code 設定
+└── databricks/                       # 新規: Databricks 専用サブプロジェクト
+    ├── .python-version               # 新規: 3.12（Serverless Compute 互換）
+    ├── pyproject.toml                # 新規: databricks-connect 等の独立依存定義
+    ├── databricks.yml                # 新規: DABs 定義（Serverless / dev デフォルト）
+    ├── .vscode/
+    │   └── settings.json             # 新規: databricks/.venv インタープリタ等の専用設定
+    └── README.md                     # 新規: CLI 導入 → OAuth ログイン → VS Code 疎通確認手順</code></pre>
+    </section>
+
+    <!-- 5. Next Steps -->
+    <section>
+      <h2>5. 承認後の進め方（これからの 3 ステップ）</h2>
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-phase">Step 3<br />Workflow Planning</div>
+          <div class="tl-desc">
+            <strong>実行計画の提示と承認</strong>
+            <ul>
+              <li>開発環境整備のため、不要な設計ステージ（User Stories / Application Design 等）をスキップし、最短で実装へ進む計画を確認します。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-phase">Step 4<br />Code Generation</div>
+          <div class="tl-desc">
+            <strong>設定ファイル・ドキュメントの生成</strong>
+            <ul>
+              <li>上記の <code>databricks/</code>・<code>.vscode/</code>・<code>.gitignore</code>・<code>fitbit-agent.code-workspace</code> を作成します。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-phase">Step 5<br />Build &amp; Test</div>
+          <div class="tl-desc">
+            <strong>セットアップ＆検証手順の整理</strong>
+            <ul>
+              <li><code>uv sync</code>・<code>databricks auth login</code>・<code>databricks bundle validate</code>・Databricks Connect 疎通確認・依存脆弱性チェックの手順書を作成します。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout action" style="margin-top: 20px;">
+        <strong>次のアクション：</strong><br />
+        この方針・要件で問題なければ、チャットで <strong>「進めて」</strong>（または <strong>「Approve &amp; Continue」</strong>）とお知らせください。<br />
+        修正したい点（例：「Multi-Root Workspace は不要」「<code>databricks/</code> の名前を変えたい」など）があれば、そのままお知らせください。
+      </div>
+    </section>
+
+  </div>
+</body>
+</html>

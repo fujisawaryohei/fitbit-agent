@@ -1,0 +1,11 @@
+{
+  "recommendations": [
+    "databricks.databricks",
+    "ms-python.python",
+    "ms-python.vscode-pylance",
+    "ms-python.mypy-type-checker",
+    "ms-toolsai.jupyter",
+    "charliermarsh.ruff",
+    "oxc.oxc-vscode"
+  ]
+}

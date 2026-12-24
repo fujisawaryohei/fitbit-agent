@@ -16,6 +16,12 @@ htmlcov/
 # mypy
 .mypy_cache/
 
-# IDE
-.vscode/
+# IDE（共有設定ファイルのみ Git 管理対象）
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
 .idea/
+
+# Databricks（認証情報・同期キャッシュ・ビルド成果物）
+.databricks/
+.databrickscfg

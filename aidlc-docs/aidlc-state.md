@@ -55,14 +55,35 @@
 ### 🟡 OPERATIONS PHASE
 - [ ] Operations - PLACEHOLDER
 
+---
+
+## Initiative 2: Databricks VS Code 開発環境構築
+
+### 🔵 INCEPTION PHASE
+- [x] Workspace Detection - COMPLETED
+- [ ] Reverse Engineering - SKIPPED (既存 AI-DLC ドキュメントあり)
+- [x] Requirements Analysis - COMPLETED（承認済み: `aidlc-docs/inception/requirements/databricks-vscode-env-requirements.md`）
+- [ ] User Stories - SKIPPED（開発環境・ツール整備のため）
+- [x] Workflow Planning - COMPLETED（承認済み: `aidlc-docs/inception/plans/databricks-vscode-env-execution-plan.md`）
+- [ ] Application Design - SKIP
+- [ ] Units Generation - SKIP
+
+### 🟢 CONSTRUCTION PHASE
+- [ ] Functional Design - SKIP
+- [ ] NFR Requirements - SKIP
+- [ ] NFR Design - SKIP
+- [ ] Infrastructure Design - SKIP
+- [x] Code Generation - COMPLETED（承認済み）
+- [x] Build and Test - COMPLETED（検証手順書生成済み・承認待ち → `aidlc-docs/construction/build-and-test/build-and-test-summary.md`）
+
 ## Extension Configuration
 | Extension | Enabled | Decided At |
 |---|---|---|
-| Security Baseline | No | Requirements Analysis |
+| Security Baseline | Yes (Initiative 2: Databricks VS Code 開発環境構築) / No (Initiative 1) | Requirements Analysis |
 | Property-Based Testing | Yes (Full) | Requirements Analysis |
 
 ## Current Status
-- **Lifecycle Phase**: CONSTRUCTION
-- **Current Stage**: Unit 2: Backend API — 設計完了
-- **Next Stage**: Unit 3: Frontend — 設計（必要に応じて）
-- **Status**: Unit 2 設計完了
+- **Lifecycle Phase**: CONSTRUCTION (Initiative 2: Databricks VS Code 開発環境構築)
+- **Current Stage**: Build and Test — 完了（レビュー・承認待ち）
+- **Next Stage**: Operations (PLACEHOLDER) / ローカルでの `main` マージ
+- **Status**: Build and Test 検証手順書一式作成完了（既存 Unit 1〜2 の設計完了状態は維持）
