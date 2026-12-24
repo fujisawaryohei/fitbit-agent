@@ -1,6 +1,7 @@
 # コードレビュー用 composition
 name: code-review
-description: コードレビュー用。品質・セキュリティ・保守性を重大度別に指摘する。
+# name / description などの frontmatter は templates/code-review/ 側に置く
+template: code-review
 persona: code-reviewer
 policies:
   - immutability

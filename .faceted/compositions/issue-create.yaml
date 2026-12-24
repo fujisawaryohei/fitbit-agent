@@ -1,6 +1,7 @@
 # GitHub Issue 起票用 composition
 name: issue-create
-description: やりたいことから GitHub Issue を仕様策定・TODO化して起票し Project に追加する。
+# name / description などの frontmatter は templates/issue-create/ 側に置く
+template: issue-create
 persona: issue-planner
 knowledge:
   - project-backend

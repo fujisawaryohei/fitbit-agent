@@ -1,5 +1,7 @@
 # TAKT の rules とルーティングの仕組み
 
+> **注記（2026-12-25）**: このプロジェクトでは現在 Codex を使っていない。`.takt/workflows/issue-driven-dev.yaml` で Codex が担当していたステップ（計画レビュー・実装・PR 作成）は Claude Opus に置き換え、Sonnet と Opus という別モデル同士でレビューし合う形にした（同じプロバイダの中での相互レビュー）。TAKT は Antigravity をプロバイダとして呼べないため、Antigravity にはしていない。本文はプロバイダをまたぐ相互レビューを検討したときの調査記録として残している。
+
 TAKT（[nrslib/takt](https://github.com/nrslib/takt)）のワークフローにおける `rules` の役割と、
 ステップ間ルーティングがどう決定されるかを、ソースコードを読んで整理したもの。
 

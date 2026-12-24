@@ -12,6 +12,7 @@
 1. 既存ファイルを必ず `Read` してからコードを書く。
 2. 既存パターン（命名・スタイル・エラーハンドリング）に揃える。
 3. 実装後に検証する:
-   - バックエンド: `uv run pytest backend/tests/ -q`
+   - リンター一式: `make lint`
+   - バックエンド: `uv run pytest -q`
    - フロントエンド: `cd frontend && npx tsc --noEmit`
 4. 完了後、team lead に報告する。

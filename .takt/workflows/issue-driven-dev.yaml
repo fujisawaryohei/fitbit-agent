@@ -1,8 +1,9 @@
 name: issue-driven-dev
 description: |
   GitHub Issue 起点の開発ワークフロー。
-  Claude が計画を立て Codex がレビュー、決定事項を Issue に記録した後、
-  Codex が実装し Claude がレビュー、最後に Codex が PR を作成する。
+  Claude Sonnet が計画を立て Claude Opus がレビュー、決定事項を Issue に記録した後、
+  Opus が実装し Sonnet がレビュー、最後に Opus が PR を作成する。
+  書いたモデルとは別のモデルにレビューさせる。
 max_steps: 25
 initial_step: plan
 interactive_mode: persona      # 対話モードで先頭ステップ(plan)の planner ペルソナを対話相手にする
@@ -97,18 +98,18 @@ steps:
       - condition: Issue not found or cannot proceed
         next: ABORT
 
-  # 3. 実装プランをレビュー（Codex）。差し戻しは plan へ戻る
+  # 3. 実装プランをレビュー（Claude Opus。計画を書いた Sonnet とは別モデル）。差し戻しは plan へ戻る
   - name: plan-review
     persona: reviewer
     policy: [review]
     knowledge: [project-overview]
     instruction: review-plan
-    provider: codex
+    provider: claude
+    model: opus
     edit: false
-    required_permission_mode: edit  # bash(git diff 等)でコード事実確認に必要
     provider_options:
-      codex:
-        network_access: false
+      claude:
+        allowed_tools: [Read, Glob, Grep, Bash]  # Bash は git diff 等でコードの事実確認に使う
     output_contracts:
       report:
         - name: 01-plan-review.md
@@ -162,18 +163,19 @@ steps:
       - condition: Cannot proceed
         next: ABORT
 
-  # 6. 実装（Codex）
+  # 6. 実装（Claude Opus。レビューする Sonnet とは別モデル）
   - name: implement
     persona: coder
     policy: [coding]
     knowledge: [project-overview]
     instruction: implement
-    provider: codex
+    provider: claude
+    model: opus
     edit: true
     required_permission_mode: edit
     provider_options:
-      codex:
-        network_access: false
+      claude:
+        allowed_tools: [Read, Glob, Grep, Edit, Write, Bash]
     rules:
       - condition: Implementation complete
         next: impl-review
@@ -202,19 +204,20 @@ steps:
       - condition: Needs revision
         next: implement
 
-  # 8. PR を作成（Codex）
+  # 8. PR を作成（Claude Opus）
   - name: create-pr
     persona: github-operator
     policy: [git-hygiene]
     knowledge: [github-workflow]
     instruction: create-pr
-    provider: codex
+    provider: claude
+    model: opus
     edit: true
     required_permission_mode: full
     allow_git_commit: true
     provider_options:
-      codex:
-        network_access: true
+      claude:
+        allowed_tools: [Read, Glob, Grep, Bash]
     output_contracts:
       report:
         - name: 05-pr.md

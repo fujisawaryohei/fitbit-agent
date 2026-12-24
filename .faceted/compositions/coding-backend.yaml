@@ -1,6 +1,7 @@
 # バックエンド実装タスク用 composition
 name: coding-backend
-description: fitbit-agent のバックエンド(FastAPI/Python)実装タスク用。既存パターン踏襲・テスト駆動で実装する。
+# name / description などの frontmatter は templates/coding-backend/ 側に置く
+template: coding-backend
 persona: backend-dev
 policies:
   - immutability

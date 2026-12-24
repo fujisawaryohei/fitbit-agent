@@ -1,59 +1,46 @@
-# .facted — Faceted Prompting で整理した Claude 設定
+# .faceted — Faceted Prompting で管理する AI エージェント設定の原本
 
-`~/.claude`（グローバル rules / agents）とプロジェクトの `.claude`・`CLAUDE.md` に
-散らばっていた指示を、**関心ごと（facet）に分割**して再編成したもの。
+Claude Code と Antigravity が使う skill・サブエージェントのプロンプトは、すべてここが原本。
+`.claude/skills/` と `.claude/agents/` は `make prompts` で生成するので、**手で直さない**。
 
 > 長いプロンプトが問題なのは「長いこと」ではなく「関心が混ざること」。
-> 役割・ルール・知識・手順・出力仕様が 1 ファイルに混在すると、どこを直せばいいか分からなくなる。
-> facet ごとに部品化し、composition で組み合わせる。
+> 役割・ルール・知識・手順・出力仕様を facet ごとに部品化し、composition で組み合わせる。
 
-参考: [Faceted Prompting の基本構造と実装方法](https://zenn.dev/nrs/articles/88f158aca0505b)
+参考: [Faceted Prompting の基本構造と実装方法](https://zenn.dev/nrs/articles/88f158aca0505b)、ツール: [faceted-prompting](https://www.npmjs.com/package/faceted-prompting)（`npm install -g faceted-prompting` で `facet` コマンドが入る）
 
-## 5 つの facet
-
-| facet | 問い | 置き場所 | 例 |
-|---|---|---|---|
-| **persona** | どう振る舞うか | `personas/` | backend-dev, reviewer, planner |
-| **policy** | 何を守るか | `policies/` | immutability, testing, security |
-| **knowledge** | 何を知っているか | `knowledge/` | project-backend, design-patterns |
-| **instruction** | 何をするか | `instructions/` | feature-development, create-pr |
-| **output-contract** | どんな形式で返すか | `output-contracts/` | issue, pull-request, plan |
-
-## composition 層
-
-`compositions/*.yaml` が facet を組み合わせて 1 つの設定にする。
-部品を 1 箇所直せば、それを参照する全 composition に反映される。
-
-```yaml
-# 例: compositions/coding-backend.yaml
-persona: backend-dev
-policies: [immutability, error-handling, testing, code-quality]
-knowledge: [project-backend, design-patterns]
-instructions: [feature-development, research-and-reuse]
-output_contracts: [pull-request]
-```
-
-## ディレクトリ構成
+## 生成の流れ
 
 ```
-.facted/
-├── compositions/      # facet を束ねた設定（用途単位）
-├── personas/          # 役割・振る舞い
-├── policies/          # 守るべきルール
-├── knowledge/         # 背景知識・コンテキスト
-├── instructions/      # 具体的な作業手順
-└── output-contracts/  # 出力フォーマット仕様
+facets/*      ─┐
+               ├─ compositions/<名前>.yaml ─ templates/<名前>/ ─→ make prompts ─→ .claude/skills/<名前>/SKILL.md
+               │   （どの facet を使うか）   （frontmatter と見出し）                  .claude/agents/<名前>.md
+               │
+               └─ Claude Code は .claude/ を直接読む。Antigravity は .agents/skills.json 経由で .claude/skills を読む
 ```
 
-## 既存資産との対応
+`make prompts` は composition ごとに `facet compose --composition <名前> --output .claude --overwrite` を実行する。
+template の中のファイル配置が、そのまま `.claude/` の下の配置になる（例: `templates/coding-backend/skills/coding-backend/SKILL.md`）。
 
-- `~/.claude/rules/*` → `policies/` + `knowledge/`
-- `~/.claude/agents/*`, `.claude/agents/*` → `personas/`（振る舞いのみ抽出）
-- `.claude/skills/*` → `instructions/`
-- `CLAUDE.md`（AIDLC ワークフロー）→ `knowledge/aidlc-workflow.md`
-- 既存の `.takt/facets/*` と同じ facet モデル（こちらは Claude 設定全体を対象に拡張）
+## ディレクトリ
 
-## 使い方
+| 場所 | 中身 |
+|---|---|
+| `facets/persona/` | どう振る舞うか（backend-dev, issue-planner など） |
+| `facets/policies/` | 何を守るか（immutability, testing, no-commit-without-permission など） |
+| `facets/knowledge/` | 何を知っているか（project-backend, project-frontend など） |
+| `facets/instructions/` | 何をするか（feature-development, issue-create など） |
+| `facets/output-contracts/` | どんな形式で返すか（issue, pull-request, plan など） |
+| `compositions/*.yaml` | 用途ごとに facet を組み合わせる。`agent-` で始まるものはサブエージェント、それ以外は skill |
+| `templates/<composition 名>/` | 出力するファイルの外枠。ツール固有の frontmatter（skill の `name` / `description`、サブエージェントの `tools` / `model`）と、`{{facet:persona}}` などのトークンを置く |
 
-composition を選び、参照されている facet を順に読み込んで system / user プロンプトを構成する。
-Claude Code のスキルや Codex の設定として流用することも想定。
+## よくある作業
+
+- **プロンプトの中身を直す**: 該当する facet を直して `make prompts`。その facet を使う skill・サブエージェントすべてに反映される。
+- **skill の description（起動条件）を直す**: `templates/<名前>/skills/<名前>/SKILL.md` の frontmatter を直して `make prompts`。
+- **skill・サブエージェントを足す**: `compositions/` に yaml を、`templates/` に外枠を足して `make prompts`。
+  Claude Code 専用（サブエージェントを呼ぶなど）の skill は、`.agents/skills.json` の `exclude` に足して Antigravity から外す。
+
+## Antigravity から外している skill
+
+`feature-team` と `issue-create` は Claude Code のサブエージェント（`.claude/agents/`）を呼ぶ前提なので、
+`.agents/skills.json` の `exclude` で Antigravity の読み込み対象から外している。

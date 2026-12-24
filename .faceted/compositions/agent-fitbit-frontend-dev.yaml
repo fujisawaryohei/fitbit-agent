@@ -1,0 +1,12 @@
+# feature-team から呼ばれるフロントエンド開発サブエージェント（.claude/agents/fitbit-frontend-dev.md を生成）
+name: agent-fitbit-frontend-dev
+# name / description / tools / model などの frontmatter は templates/agent-fitbit-frontend-dev/ 側に置く
+template: agent-fitbit-frontend-dev
+persona: frontend-dev
+policies:
+  - immutability
+  - file-organization
+  - code-quality
+  - no-commit-without-permission
+knowledge:
+  - project-frontend

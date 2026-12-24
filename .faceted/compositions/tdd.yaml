@@ -1,6 +1,7 @@
 # テスト駆動開発用 composition
 name: tdd
-description: テスト駆動開発用。RED→GREEN→REFACTOR を徹底しカバレッジ80%+を確保する。
+# name / description などの frontmatter は templates/tdd/ 側に置く
+template: tdd
 persona: tdd-guide
 policies:
   - testing

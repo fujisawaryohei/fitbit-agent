@@ -1,6 +1,7 @@
 # フロントエンド実装タスク用 composition
 name: coding-frontend
-description: fitbit-agent のフロントエンド(Next.js 16/TypeScript)実装タスク用。Next.js 16 ドキュメント参照を必須とする。
+# name / description などの frontmatter は templates/coding-frontend/ 側に置く
+template: coding-frontend
 persona: frontend-dev
 policies:
   - immutability
