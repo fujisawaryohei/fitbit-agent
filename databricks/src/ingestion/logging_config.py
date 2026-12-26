@@ -22,6 +22,9 @@ _ALLOWED_EXTRA_KEYS: Final[tuple[str, ...]] = (
     "wait_seconds",
     "error_code",
     "chunk_status",
+    # Activity Time Series のリソース名（allowlist の固定値のみで、身体実測値を含まない）
+    "resource",
+    "skipped_resources",
 )
 
 
