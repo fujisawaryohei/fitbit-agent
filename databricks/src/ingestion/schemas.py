@@ -1,7 +1,7 @@
 from datetime import date, datetime, timedelta, timezone
 from enum import StrEnum
 from pathlib import PurePosixPath
-from typing import Any, Final, Literal
+from typing import Any, Final, Literal, TypeAlias
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -10,6 +10,9 @@ from databricks.src.ingestion.auth import DEFAULT_SECRETS_SCOPE
 MAX_BACKFILL_DAYS: Final[int] = 365
 DEFAULT_VOLUME_ROOT: Final[str] = "/Volumes/fitbit/bronze/raw_landing"
 JST: Final[timezone] = timezone(timedelta(hours=9))
+
+# Fitbit API の応答のトップレベル。ほとんどは object だが、SpO2 の期間取得は array で返る
+JsonPayload: TypeAlias = dict[str, Any] | list[Any]
 RESOURCE_PLACEHOLDER: Final[str] = "{resource}"
 
 # activities は Activity Time Series API（リソース別・期間一括）で取得する。
@@ -221,7 +224,7 @@ class RawPayloadEnvelope(BaseModel):
     start_date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
     end_date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
     ingested_at: str = Field(min_length=1)
-    payload: dict[str, Any]
+    payload: JsonPayload
 
 
 class ChunkResult(BaseModel):
