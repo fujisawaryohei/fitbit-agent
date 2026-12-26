@@ -1,6 +1,8 @@
 """activities ドメインの Activity Time Series API（リソース別・期間一括）取得のテスト。"""
 
+import io
 import json
+import logging
 import re
 import tempfile
 from datetime import date, timedelta
@@ -12,6 +14,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from databricks.src.ingestion.fitbit_collector import FitbitCollector
+from databricks.src.ingestion.logging_config import _JsonLogFormatter
 from databricks.src.ingestion.schemas import (
     ACTIVITY_TIME_SERIES_RESOURCES,
     ENDPOINT_SPECS,
@@ -184,3 +187,42 @@ def test_pbt_activities_requests_equal_resources_times_chunks(start: date, span_
     assert {(_RESOURCE_PATH.match(p) or {"resource": ""})["resource"] for p in requested} == set(
         _EXPECTED_RESOURCES
     )
+
+
+def test_json_logs_include_resource_names(tmp_path: Path) -> None:
+    # 一部 404 の飛ばしたリソースと、再試行が起きたリソースを JSON ログから追えること
+    stream = io.StringIO()
+    logger = logging.getLogger("test_activities_resource_logs")
+    logger.handlers.clear()
+    logger.setLevel(logging.DEBUG)
+    logger.propagate = False
+    handler = logging.StreamHandler(stream)
+    handler.setFormatter(_JsonLogFormatter())
+    logger.addHandler(handler)
+
+    calls: dict[str, int] = {}
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        calls[path] = calls.get(path, 0) + 1
+        if "/activities/floors/" in path:
+            return httpx.Response(404, json={"errors": [{"errorType": "not_found"}]})
+        if "/activities/steps/" in path and calls[path] == 1:
+            return httpx.Response(503, json={"errors": [{"errorType": "unavailable"}]})
+        return _timeseries_response(request)
+
+    collector = FitbitCollector(
+        access_token="token-logs",
+        writer=VolumeRawWriter(volume_root=tmp_path),
+        http_client=httpx.Client(transport=httpx.MockTransport(handle)),
+        logger=logger,
+        sleep_fn=lambda _: None,
+    )
+    params = _activities_params(tmp_path, date(2026, 4, 1), date(2026, 4, 2))
+    collector.collect(params=params, run_id="run_logs")
+
+    records = [json.loads(line) for line in stream.getvalue().splitlines()]
+    retry = next(r for r in records if r.get("event") == "fitbit_api_retry")
+    assert retry["resource"] == "steps"
+    partial = next(r for r in records if r.get("event") == "resources_partially_skipped")
+    assert partial["skipped_resources"] == ["floors"]
