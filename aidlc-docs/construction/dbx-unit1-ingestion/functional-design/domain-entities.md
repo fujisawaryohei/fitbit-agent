@@ -55,7 +55,7 @@ UC Volume へ書き込む JSON ファイルの統一エンベロープ構造（�
 - `start_date: str`（`YYYY-MM-DD`）
 - `end_date: str`（`YYYY-MM-DD`）
 - `ingested_at: str`（UTC ISO 8601）
-- `payload: dict[str, Any]`（Fitbit API の生 JSON レスポンス）
+- `payload: dict[str, Any] | list[Any]`（Fitbit API の生 JSON レスポンス。ほとんどは object だが、SpO2 の期間取得はトップレベルが array。数値・文字列などのスカラーは `INVALID_PAYLOAD_TYPE` で拒否）
 
 ---
 
