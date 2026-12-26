@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Databricks Fitbit データ基盤 アーキテクチャ構成資料（Interactive Canvas）</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --text: #1b2432;
+      --muted: #556275;
+      --border: #dde4ef;
+      --dbx: #e84c22;
+      --dbx-soft: #fff2ed;
+      --bronze: #b45309;
+      --bronze-soft: #fef3c7;
+      --silver: #475569;
+      --silver-soft: #e2e8f0;
+      --gold: #a16207;
+      --gold-soft: #fef9c3;
+      --purple: #6d28d9;
+      --purple-soft: #f5f3ff;
+      --blue: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --green: #15803d;
+      --green-soft: #ecfdf5;
+      --radius: 12px;
+      --shadow: 0 2px 12px rgba(27, 36, 50, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 36px 20px 80px;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #151e2c 0%, #24334a 55%, #4a231c 100%);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 32px 36px;
+      margin-bottom: 24px;
+      box-shadow: 0 12px 30px rgba(21, 30, 44, 0.18);
+    }
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .hero-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #f8fafc;
+    }
+    .hero-badge.accent {
+      background: rgba(232, 76, 34, 0.28);
+      border-color: rgba(255, 149, 118, 0.55);
+      color: #ffe0d6;
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 26px;
+      line-height: 1.35;
+    }
+    .hero p {
+      margin: 0;
+      color: #d6dfed;
+      font-size: 15px;
+    }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 26px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 19px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--surface-alt);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    h3 {
+      margin: 18px 0 8px;
+      font-size: 15.5px;
+    }
+    p { margin: 0 0 12px; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: #eef2f7;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.88em;
+    }
+
+    /* Interactive Draw.io Canvas Viewer */
+    .canvas-shell {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #ffffff;
+      box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .canvas-shell.fullscreen {
+      position: fixed;
+      inset: 14px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      border-radius: 14px;
+      box-shadow: 0 24px 64px rgba(15, 23, 42, 0.35);
+    }
+    .canvas-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .btn:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+    .btn:active {
+      background: #e2e8f0;
+    }
+    .btn.primary {
+      background: var(--dbx);
+      border-color: var(--dbx);
+      color: #ffffff;
+    }
+    .btn.primary:hover {
+      background: #d14019;
+    }
+    .tab-bar {
+      display: flex;
+      gap: 6px;
+      padding: 10px 14px 0;
+      background: #f1f5f9;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 9px 9px 0 0;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #f8fafc;
+      color: var(--dbx);
+      border-color: var(--border);
+      position: relative;
+      top: 1px;
+    }
+    .zoom-readout {
+      min-width: 58px;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 8px;
+    }
+    .canvas-hint {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .canvas-viewport {
+      position: relative;
+      width: 100%;
+      height: 680px;
+      overflow: hidden;
+      background: #fbfcfe;
+      user-select: none;
+      touch-action: none;
+    }
+    .canvas-shell.fullscreen .canvas-viewport {
+      height: auto;
+      flex: 1;
+    }
+    #arch-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #arch-canvas.dragging {
+      cursor: grabbing;
+    }
+    .canvas-statusbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 7px 14px;
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      margin-top: 10px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-alt);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    /* Grid cards */
+    .cards-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .cards-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .box h4 {
+      margin: 0 0 8px;
+      font-size: 14.5px;
+    }
+    .box p, .box li {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .box ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+
+    .pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .pill.bronze { background: var(--bronze-soft); color: var(--bronze); }
+    .pill.silver { background: var(--silver-soft); color: var(--silver); }
+    .pill.gold   { background: var(--gold-soft); color: var(--gold); }
+    .pill.sem    { background: var(--purple-soft); color: var(--purple); }
+    .pill.sec    { background: var(--green-soft); color: var(--green); border: 1px solid #bbf7d0; }
+    .pill.future { background: #e2e8f0; color: #475569; }
+
+    .callout {
+      border-left: 4px solid var(--dbx);
+      background: var(--dbx-soft);
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-size: 13.5px;
+      margin-top: 14px;
+    }
+    .callout.blue {
+      border-left-color: var(--blue);
+      background: var(--blue-soft);
+    }
+
+    pre {
+      background: #18202c;
+      color: #e6edf7;
+      padding: 16px 18px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 12.5px;
+      line-height: 1.65;
+      margin: 12px 0 0;
+    }
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      border-radius: 0;
+      font-size: inherit;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Hero -->
+    <header class="hero">
+      <div class="hero-badges">
+        <span class="hero-badge accent">Databricks Modern Lakehouse</span>
+        <span class="hero-badge">Unity Catalog: fitbit</span>
+        <span class="hero-badge">LDP × Lakeflow Jobs × dbt</span>
+        <span class="hero-badge">Metric Views × Unity Ontology × Genie</span>
+        <span class="hero-badge">Security Baseline Enabled</span>
+      </div>
+      <h1>Databricks Fitbit データ基盤 アーキテクチャ構成資料</h1>
+      <p>
+        Fitbit Web API の全主要身体メトリクス（9 ドメイン）を収集し、
+        <strong>Bronze → Silver（LDP）→ Gold（Lakeflow Jobs × dbt）→ Metric Views &amp; Unity Ontology → Genie（Text-to-SQL）</strong>
+        までを一気通貫で構築する構成図（Draw.io 埋め込み Canvas ビューア付き）と設計まとめです。
+      </p>
+    </header>
+
+    <!-- 1. Interactive Draw.io Canvas Viewer -->
+    <section>
+      <h2>
+        <span>1. 全体アーキテクチャ構成図（Draw.io 埋め込み Canvas）</span>
+        <span class="canvas-hint">ホイールで拡大縮小 ／ ドラッグで移動 ／ 矢印キー・<code>+</code>・<code>-</code>・<code>0</code> 対応</span>
+      </h2>
+
+      <div class="canvas-shell" id="canvas-shell">
+        <div class="tab-bar" role="tablist" aria-label="構成図タブ">
+          <button type="button" class="tab-btn active" id="tab-arch" role="tab" aria-selected="true">📐 全体アーキテクチャ構成図</button>
+          <button type="button" class="tab-btn" id="tab-er" role="tab" aria-selected="false">🗂️ Gold 層 スタースキーマ ER 図</button>
+        </div>
+        <div class="canvas-toolbar">
+          <div class="toolbar-group">
+            <button type="button" class="btn" id="btn-zoom-out" title="縮小 (-)">− 縮小</button>
+            <span class="zoom-readout" id="zoom-readout">100%</span>
+            <button type="button" class="btn" id="btn-zoom-in" title="拡大 (+)">＋ 拡大</button>
+            <button type="button" class="btn" id="btn-fit" title="画面に合わせる (0)">全体フィット</button>
+            <button type="button" class="btn" id="btn-reset" title="原寸 100%">100%</button>
+          </div>
+          <div class="toolbar-group">
+            <button type="button" class="btn" id="btn-pan-left" title="左へ移動">←</button>
+            <button type="button" class="btn" id="btn-pan-up" title="上へ移動">↑</button>
+            <button type="button" class="btn" id="btn-pan-down" title="下へ移動">↓</button>
+            <button type="button" class="btn" id="btn-pan-right" title="右へ移動">→</button>
+            <button type="button" class="btn" id="btn-fullscreen" title="全画面切替">⛶ 全画面</button>
+            <button type="button" class="btn primary" id="btn-download" title="埋め込み Draw.io XML を保存">⬇ .drawio 保存</button>
+          </div>
+        </div>
+
+        <div class="canvas-viewport" id="canvas-viewport" tabindex="0" aria-label="Databricks アーキテクチャ構成図キャンバス">
+          <canvas id="arch-canvas"></canvas>
+        </div>
+
+        <div class="canvas-statusbar">
+          <span id="source-readout">ソース: 埋め込み Draw.io XML（<code>databricks-fitbit-platform-architecture.drawio</code>）</span>
+          <span id="coord-readout">座標: x=0, y=0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Orchestration & Technology Split -->
+    <section>
+      <h2><span>2. パイプライン技術選定と責務分担（Jobs × LDP × dbt）</span></h2>
+      <p>
+        学習効果と実運用ベストプラクティスの両立のため、1 本の <strong>DABs Lakeflow Workflow DAG</strong> 内で以下 3 タスクを順に実行する構成にします。
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 170px;">ステップ</th>
+            <th style="width: 190px;">利用技術</th>
+            <th>役割・責務</th>
+            <th style="width: 240px;">選定理由</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Task 1: Ingest</strong><br />Fitbit API → Volume</td>
+            <td><strong>Lakeflow Jobs</strong><br />(Python Task / Serverless)</td>
+            <td>OAuth2 トークン更新・Secrets 書き戻し、9 ドメイン API 取得（レート制御付き）、UC Volume への Raw JSON 保存</td>
+            <td>外部 REST API 呼び出し・レート制御・Secrets API 書き戻しは手続き型 Python タスクが最適</td>
+          </tr>
+          <tr>
+            <td><strong>Task 2: Bronze→Silver</strong><br />Raw → 正規化</td>
+            <td><strong>Lakeflow Declarative Pipelines (LDP)</strong></td>
+            <td>Auto Loader で Volume から Bronze Streaming Table へ取り込み、Expectations（品質検証）・重複排除・型変換して Silver 9 テーブルを生成</td>
+            <td>宣言的パイプライン・データ品質制約（Expectations）・リネージ管理・増分処理を標準機能で学べる</td>
+          </tr>
+          <tr>
+            <td><strong>Task 3: Silver→Gold</strong><br />分析マート構築</td>
+            <td><strong>Lakeflow Jobs × dbt</strong><br />(<code>dbt-databricks</code>)</td>
+            <td>Silver 9 テーブルを SQL で結合・集計し Gold マート 4 種を作成。<code>dbt test</code>（unique / not_null / accepted_values）と <code>COMMENT</code> を自動適用</td>
+            <td>複雑なドメイン横断集計・テスト・ドキュメント管理は dbt の SQL モデルが最も保守性が高い</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 3. Unity Catalog Schema & Table Design -->
+    <section>
+      <h2><span>3. Unity Catalog 設計（カタログ: <code>fitbit</code>）</span></h2>
+      <p>単一カタログ <code>fitbit</code> 配下に <code>bronze</code> / <code>silver</code> / <code>gold</code> の 3 スキーマを構成します。</p>
+
+      <div class="cards-3">
+        <div class="box">
+          <span class="pill bronze">fitbit.bronze</span>
+          <h4 style="margin-top:8px;">Raw Landing &amp; Streaming Tables</h4>
+          <ul>
+            <li>Volume: <code>raw_landing/{domain}/dt=YYYY-MM-DD/</code></li>
+            <li><code>raw_activities</code></li>
+            <li><code>raw_body_weight</code></li>
+            <li><code>raw_heart_rate</code></li>
+            <li><code>raw_nutrition</code></li>
+            <li><code>raw_sleep</code></li>
+            <li><code>raw_spo2</code> / <code>raw_hrv</code></li>
+            <li><code>raw_breathing_rate</code></li>
+            <li><code>raw_skin_temperature</code></li>
+          </ul>
+        </div>
+
+        <div class="box">
+          <span class="pill silver">fitbit.silver</span>
+          <h4 style="margin-top:8px;">LDP 正規化テーブル（9 ドメイン）</h4>
+          <ul>
+            <li><code>silver_activities_daily</code>（歩数・消費kcal・距離・活動分）</li>
+            <li><code>silver_body_weight</code>（体重kg・BMI・体脂肪率）</li>
+            <li><code>silver_heart_rate_daily</code>（安静時心拍・4ゾーン分/kcal）</li>
+            <li><code>silver_nutrition_daily</code>（摂取kcal・P/F/C・水分）</li>
+            <li><code>silver_sleep_daily</code>（総睡眠・効率・Deep/Light/REM/Wake）</li>
+            <li><code>silver_spo2_daily</code>（avg / min / max %）</li>
+            <li><code>silver_hrv_daily</code>（dailyRmssd / deepRmssd）</li>
+            <li><code>silver_breathing_rate_daily</code>（呼吸数 / 分）</li>
+            <li><code>silver_skin_temperature_daily</code>（基準差 ℃）</li>
+          </ul>
+        </div>
+
+        <div class="box">
+          <span class="pill gold">fitbit.gold</span> <span class="pill sem">Star Schema + Metric Views</span>
+          <h4 style="margin-top:8px;">dbt スタースキーマ &amp; セマンティック層</h4>
+          <ul>
+            <li><strong>Dimensions（4）</strong>: <code>dim_date</code>, <code>dim_user_goal</code> (SCD2), <code>dim_heart_rate_zone</code>, <code>dim_sleep_stage</code></li>
+            <li><strong>Facts（4）</strong>: <code>fact_daily_health</code>（中心・1日1行）, <code>fact_heart_rate_zone_daily</code>, <code>fact_sleep_stage_daily</code>, <code>fact_food_log</code></li>
+            <li><strong>Metric View</strong>: <code>mv_daily_health_kpis</code>（<code>fact_daily_health</code> ⋈ <code>dim_date</code> ⋈ <code>dim_user_goal</code>）</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Fitbit OAuth2 Rotation & Rate Limit -->
+    <section>
+      <h2><span>4. Fitbit OAuth2 自動ローテーション &amp; バックフィル設計</span></h2>
+      <div class="cards-2">
+        <div class="box">
+          <h4>🔑 OAuth2 トークン自動ローテーション（Q3: A）</h4>
+          <ul>
+            <li><strong>保管先</strong>: Databricks Secrets スコープ <code>fitbit-oauth</code>（<code>client_id</code>, <code>client_secret</code>, <code>refresh_token</code>, <code>access_token</code>）</li>
+            <li><strong>必要 OAuth スコープ（拡張）</strong>:<br /><code>activity heartrate weight nutrition sleep oxygen_saturation respiratory_rate temperature</code></li>
+            <li><strong>実行フロー</strong>: ジョブ開始時に Secrets から取得 → リフレッシュ実行 → 新しい <code>refresh_token</code> / <code>access_token</code> を <strong>Databricks Secrets API（<code>WorkspaceClient().secrets.put_secret</code>）</strong> で即座に書き戻し</li>
+            <li><strong>注意点</strong>: 既存ローカル FastAPI と同一の <code>refresh_token</code> を共有すると片方の更新でもう片方が失効するため、Databricks 用に独立認可または一元化を運用手順に明記</li>
+          </ul>
+        </div>
+
+        <div class="box">
+          <h4>⏱️ 日次増分 &amp; 期間指定バックフィル（Q4: A）</h4>
+          <ul>
+            <li><strong>日次バッチ</strong>: 毎朝 JST（例: 07:00 JST）に前日＋当日分（2 日分）を取得し、同期遅延分も取りこぼさない設計</li>
+            <li><strong>バックフィル</strong>: ジョブパラメータ <code>start_date</code> / <code>end_date</code>（例: 過去 30〜365 日）で過去データをさかのぼって一括取り込み</li>
+            <li><strong>レート制限対策（150 req/h）</strong>: 期間一括エンドポイント（最大 30〜100 日一括取得 API）を優先利用 ＋ 429 応答時の <code>Fitbit-Rate-Limit-Reset</code> ヘッダ待機</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>Fitbit API レート制限の最適化ポイント：</strong><br />
+        バックフィル時は 1 日 1 リクエストずつ叩くのではなく、<strong>期間一括エンドポイント（Time Series / Date Range API：最大 30〜100 日分を 1 リクエストで取得）</strong> を優先利用することで、365 日分のバックフィルも数分・数十リクエストで安全に完了できます。
+      </div>
+    </section>
+
+    <!-- 5. Semantic & Context Layer for Genie -->
+    <section>
+      <h2><span>5. Semantic Layer × Context Layer（Genie 高精度化設計）</span></h2>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 210px;">コンポーネント</th>
+            <th>本プロジェクトでの定義内容（例）</th>
+            <th style="width: 260px;">Genie Text-to-SQL への効果</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Unity Catalog Metric Views</strong><br />（<code>fitbit.gold.mv_daily_health_kpis</code>）</td>
+            <td>
+              <strong>Measures</strong>: 総歩数、日次平均歩数、日次カロリー収支（摂取 − 消費）、7日移動平均体重、平均睡眠時間/効率、平均 HRV、食事記録日数率<br />
+              <strong>Dimensions</strong>: 日付、週、月、曜日、平日/休日フラグ、食事記録ありフラグ
+            </td>
+            <td>「今週のカロリー赤字は？」「先月と今月の平均睡眠効率を比較して」などの質問で計算式ブレを完全に防止</td>
+          </tr>
+          <tr>
+            <td><strong>Unity Ontology — Domain</strong><br />（<code>Health &amp; Fitness</code>）</td>
+            <td><code>fitbit.gold</code> テーブル群および <code>mv_daily_health_kpis</code> をドメイン配下のアセットとして登録</td>
+            <td>Genie が無関係なスキーマ（<code>bronze</code> / <code>silver</code>）を参照せず認定済み資産のみを探索</td>
+          </tr>
+          <tr>
+            <td><strong>Unity Ontology — Pages</strong></td>
+            <td>
+              ・<strong>カロリー赤字と減量ペース定義</strong>（7,200 kcal ≒ 体重 1kg）<br />
+              ・<strong>食事未ログ日の扱い</strong>（<code>calories_in = 0</code> を「未記録」として平均から除外するルール）<br />
+              ・<strong>リカバリー指標</strong>（HRV 低下・安静時心拍上昇・睡眠効率低下の関係）<br />
+              ・日本語同義語（「消費」「燃やしたカロリー」→ <code>calories_out</code> 等）
+            </td>
+            <td>Fitbit 特有の欠損・手動ログ仕様を踏まえた正確な WHERE 条件と解釈を Genie が自律適用</td>
+          </tr>
+          <tr>
+            <td><strong>Ontology Manager</strong></td>
+            <td>Metric Views・Pages・Domain の登録管理、Genie 利用時の Ontology Snippets レビュー・継続改善</td>
+            <td>実際にエージェントやユーザーが聞いた質問から不足語彙を検知し精度を継続向上</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 6. Security Baseline & Directory Preview -->
+    <section>
+      <h2><span>6. Security Baseline 適用 &amp; リポジトリ構成イメージ</span></h2>
+      <div class="cards-2">
+        <div class="box">
+          <span class="pill sec">Security Baseline（Q8: Yes）</span>
+          <h4 style="margin-top:8px;">適用される主要セキュリティ制約</h4>
+          <ul>
+            <li><strong>SECURITY-01</strong>: Fitbit API / Databricks API は HTTPS (TLS 1.2+) のみ、Unity Catalog / Delta 暗号化保存</li>
+            <li><strong>SECURITY-03</strong>: Python 構造化 JSON ログ出力（トークン・個人身体実測値のログ出力禁止）</li>
+            <li><strong>SECURITY-05</strong>: 日付・期間・API レスポンスの Pydantic 厳格バリデーション</li>
+            <li><strong>SECURITY-06</strong>: Unity Catalog スキーマ最小権限・本番 Service Principal 分離</li>
+            <li><strong>SECURITY-10</strong>: <code>pyproject.toml</code> + <code>uv.lock</code> ピン留め・<code>pip-audit</code></li>
+            <li><strong>SECURITY-12</strong>: Databricks Secrets 保管・自動ローテーション・ハードコードゼロ</li>
+            <li><strong>SECURITY-15</strong>: HTTP 401/429/5xx の明示的エラーハンドリング・Fail-Closed</li>
+          </ul>
+        </div>
+
+        <div class="box">
+          <span class="pill future">想定ディレクトリ構成</span>
+          <h4 style="margin-top:8px;">DABs + LDP + dbt 配置イメージ</h4>
+          <pre><code>databricks/
+├── resources/
+│   ├── fitbit_pipeline.yml   # LDP (Bronze→Silver)
+│   └── fitbit_workflow.yml   # Lakeflow Jobs (Ingest→LDP→dbt)
+├── src/
+│   ├── ingestion/            # Fitbit API 収集 &amp; Secrets ローテーション
+│   └── pipelines/            # LDP Bronze→Silver 定義 + Expectations
+├── dbt/                      # Silver→Gold SQL モデル &amp; dbt test
+├── semantic/                 # Metric Views YAML / SQL 定義
+└── ontology/                 # Unity Ontology (Domain / Pages) 設計・手順</code></pre>
+        </div>
+      </div>
+
+      <div class="callout blue">
+        <strong>次のステップ：</strong><br />
+        この構成図（Canvas ビューア + Draw.io）をご確認いただき、修正点があればお知らせください。<br />
+        問題なければ、正式な <strong>要件定義書（<code>databricks-fitbit-platform-requirements.md</code>）の作成 → Workflow Planning</strong> へ進みます！
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Embedded Draw.io XML (Single Source of Truth) -->
+  <script id="drawio-xml" type="application/xml">
+<mxfile host="app.diagrams.net" modified="2026-12-25T03:00:00.000Z" agent="Antigravity" version="24.7.0" type="device">
+  <diagram id="fitbit-databricks-arch" name="Databricks Fitbit Data Platform">
+    <mxGraphModel dx="1680" dy="1050" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1650" pageHeight="1050" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Databricks Fitbit データ基盤 アーキテクチャ構成図（Medallion × LDP × dbt × Unity Ontology × Genie）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1B2432;strokeColor=#0F172A;fontColor=#FFFFFF;fontSize=18;fontStyle=1;align=left;spacingLeft=18;" vertex="1" parent="1">
+          <mxGeometry x="30" y="20" width="1590" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="grp_source" value="1. 外部データソース &amp; 認証管理" style="swimlane;whiteSpace=wrap;html=1;rounded=1;fillColor=#F8FAFC;strokeColor=#94A3B8;fontStyle=1;fontSize=13;startSize=32;fontColor=#1E293B;" vertex="1" parent="1">
+          <mxGeometry x="30" y="95" width="270" height="630" as="geometry" />
+        </mxCell>
+        <mxCell id="fitbit_api" value="Fitbit Web API&#xa;(HTTPS / TLS 1.2+)&#xa;150 req / hour&#xa;&#xa;【収集対象 9 ドメイン】&#xa;1. 活動量 (Steps / Cal / Dist)&#xa;2. 体重・BMI・体脂肪&#xa;3. 心拍数 (安静時 / ゾーン)&#xa;4. 食事・栄養素&#xa;5. 睡眠 (Sleep v1.2)&#xa;6. SpO2 (血中酸素)&#xa;7. HRV (心拍変動)&#xa;8. 呼吸数 (Breathing Rate)&#xa;9. 皮膚温 (Skin Temp)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#0284C7;fontColor=#0C4A6E;fontSize=11.5;align=left;spacingLeft=12;spacingTop=8;verticalAlign=top;" vertex="1" parent="grp_source">
+          <mxGeometry x="15" y="50" width="240" height="270" as="geometry" />
+        </mxCell>
+        <mxCell id="dbx_secrets" value="Databricks Secrets&#xa;Scope: fitbit-oauth&#xa;&#xa;• client_id&#xa;• client_secret&#xa;• refresh_token&#xa;• access_token&#xa;&#xa;※ OAuth2 リフレッシュ時に&#xa;Secrets API で refresh_token を&#xa;自動書き戻し（ローテーション対応）&#xa;※ ログ出力禁止 (SECURITY-12)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#78350F;fontSize=11.5;align=left;spacingLeft=12;spacingTop=8;verticalAlign=top;" vertex="1" parent="grp_source">
+          <mxGeometry x="15" y="360" width="240" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="grp_dbx" value="Databricks Lakehouse Platform（Serverless Compute / Unity Catalog: fitbit / DABs 管理）" style="swimlane;whiteSpace=wrap;html=1;rounded=1;fillColor=#FFF7ED;strokeColor=#EA580C;fontStyle=1;fontSize=14;startSize=34;fontColor=#9A3412;" vertex="1" parent="1">
+          <mxGeometry x="330" y="95" width="990" height="770" as="geometry" />
+        </mxCell>
+        <mxCell id="grp_ingest" value="2. Ingestion（Lakeflow Jobs）" style="swimlane;whiteSpace=wrap;html=1;rounded=1;fillColor=#FFFFFF;strokeColor=#FB923C;fontStyle=1;fontSize=12;startSize=28;fontColor=#9A3412;" vertex="1" parent="grp_dbx">
+          <mxGeometry x="20" y="50" width="210" height="510" as="geometry" />
+        </mxCell>
+        <mxCell id="ingest_job" value="Lakeflow Job:&#xa;fitbit_ingest_job&#xa;(Python Task / Serverless)&#xa;&#xa;• 日次バッチ（毎朝 JST）&#xa;  前日〜当日分を増分取得&#xa;• バックフィルモード&#xa;  期間指定（30〜365日）&#xa;• 150 req/h レート制御&#xa;  &amp; 指数バックオフ再試行&#xa;• OAuth2 自動リフレッシュ&#xa;  &amp; Secrets 書き戻し" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFEDD5;strokeColor=#EA580C;fontColor=#7C2D12;fontSize=11;align=left;spacingLeft=10;spacingTop=8;verticalAlign=top;" vertex="1" parent="grp_ingest">
+          <mxGeometry x="12" y="45" width="186" height="235" as="geometry" />
+        </mxCell>
+        <mxCell id="uc_volume" value="Unity Catalog Volume&#xa;/Volumes/fitbit/bronze/&#xa;raw_landing/&#xa;&#xa;/{domain}/&#xa;  dt=YYYY-MM-DD/&#xa;    payload.json&#xa;&#xa;※ Raw JSON 着地領域&#xa;※ 再処理・監査証跡用" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#FEF3C7;strokeColor=#B45309;fontColor=#78350F;fontSize=11;align=left;spacingLeft=12;spacingTop=20;verticalAlign=top;" vertex="1" parent="grp_ingest">
+          <mxGeometry x="12" y="310" width="186" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="grp_ldp" value="3. Bronze → Silver（Lakeflow Declarative Pipelines / LDP）" style="swimlane;whiteSpace=wrap;html=1;rounded=1;fillColor=#FFFFFF;strokeColor=#D97706;fontStyle=1;fontSize=12;startSize=28;fontColor=#92400E;" vertex="1" parent="grp_dbx">
+          <mxGeometry x="255" y="50" width="350" height="510" as="geometry" />
+        </mxCell>
+        <mxCell id="bronze_tbl" value="fitbit.bronze&#xa;(Streaming Tables × Auto Loader)&#xa;&#xa;• raw_activities&#xa;• raw_body_weight&#xa;• raw_heart_rate&#xa;• raw_nutrition&#xa;• raw_sleep&#xa;• raw_spo2 / raw_hrv&#xa;• raw_breathing_rate&#xa;• raw_skin_temperature&#xa;&#xa;※ Raw JSON + ingested_at&#xa;※ スキーマ進化対応" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDE68A;strokeColor=#B45309;fontColor=#78350F;fontSize=11;align=left;spacingLeft=10;spacingTop=8;verticalAlign=top;" vertex="1" parent="grp_ldp">
+          <mxGeometry x="15" y="45" width="152" height="445" as="geometry" />
+        </mxCell>
+        <mxCell id="silver_tbl" value="fitbit.silver&#xa;(LDP Tables + Expectations)&#xa;&#xa;• silver_activities_daily&#xa;• silver_body_weight&#xa;• silver_heart_rate_daily&#xa;• silver_nutrition_daily&#xa;• silver_sleep_daily&#xa;• silver_spo2_daily&#xa;• silver_hrv_daily&#xa;• silver_breathing_rate_daily&#xa;• silver_skin_temperature_daily&#xa;&#xa;【LDP データ品質制約】&#xa;• NULL / 型チェック&#xa;• 値域チェック (例: 歩数≧0)&#xa;• metric_date 単位の重複排除" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E2E8F0;strokeColor=#475569;fontColor=#0F172A;fontSize=10.5;align=left;spacingLeft=10;spacingTop=8;verticalAlign=top;" vertex="1" parent="grp_ldp">
+          <mxGeometry x="183" y="45" width="152" height="445" as="geometry" />
+        </mxCell>
+        <mxCell id="grp_gold" value="4. Silver → Gold（Lakeflow Jobs × dbt）" style="swimlane;whiteSpace=wrap;html=1;rounded=1;fillColor=#FFFFFF;strokeColor=#CA8A04;fontStyle=1;fontSize=12;startSize=28;fontColor=#854D0E;" vertex="1" parent="grp_dbx">
+          <mxGeometry x="630" y="50" width="340" height="510" as="geometry" />
+        </mxCell>
+        <mxCell id="dbt_job" value="Lakeflow Job: dbt Task (dbt-databricks)&#xa;• dbt build（SQL 変換 + dbt test + Doc）&#xa;• テーブル/カラム COMMENT 自動付与&#xa;• 主キー / 外部キー / テスト検証" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF9C3;strokeColor=#CA8A04;fontColor=#713F12;fontSize=11;align=left;spacingLeft=10;spacingTop=8;verticalAlign=top;" vertex="1" parent="grp_gold">
+          <mxGeometry x="15" y="45" width="310" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="gold_tbl" value="fitbit.gold（スタースキーマ）&#xa;&#xa;【Dimensions】&#xa;• dim_date / dim_user_goal (SCD2)&#xa;• dim_heart_rate_zone / dim_sleep_stage&#xa;&#xa;【Facts】&#xa;• fact_daily_health（中心・1日1行）&#xa;• fact_heart_rate_zone_daily&#xa;• fact_sleep_stage_daily / fact_food_log" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF08A;strokeColor=#A16207;fontColor=#422006;fontSize=11;align=left;spacingLeft=10;spacingTop=8;verticalAlign=top;" vertex="1" parent="grp_gold">
+          <mxGeometry x="15" y="155" width="310" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="metric_views" value="Semantic Layer:&#xa;Unity Catalog Metric Views&#xa;(fitbit.gold.mv_*)&#xa;&#xa;• mv_daily_health_kpis&#xa;  (平均歩数 / カロリー収支 / 7日移動平均体重 /&#xa;   睡眠効率 / リカバリー指標 / ディメンション)&#xa;• 認定 KPI ロジックを一元定義" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EDE9FE;strokeColor=#7C3AED;fontColor=#4C1D95;fontSize=11;align=left;spacingLeft=10;spacingTop=8;verticalAlign=top;" vertex="1" parent="grp_gold">
+          <mxGeometry x="15" y="345" width="310" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="grp_ontology" value="5. Context Layer — Unity Ontology（Unity Catalog ガバナンス統合）" style="swimlane;whiteSpace=wrap;html=1;rounded=1;fillColor=#F5F3FF;strokeColor=#7C3AED;fontStyle=1;fontSize=12;startSize=28;fontColor=#4C1D95;" vertex="1" parent="grp_dbx">
+          <mxGeometry x="20" y="585" width="950" height="165" as="geometry" />
+        </mxCell>
+        <mxCell id="ont_manager" value="Ontology Manager&#xa;統合コントロールプレーン&#xa;&#xa;• Metric Views / Pages /&#xa;  Domain の一元管理&#xa;• AI 利用状況・Snippets 監視" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8B5CF6;fontColor=#4C1D95;fontSize=11;align=left;spacingLeft=10;spacingTop=8;verticalAlign=top;" vertex="1" parent="grp_ontology">
+          <mxGeometry x="20" y="42" width="275" height="108" as="geometry" />
+        </mxCell>
+        <mxCell id="ont_domain" value="Domain: Health &amp; Fitness&#xa;知識の論理グルーピング&#xa;&#xa;• 個人健康データ領域を定義&#xa;• 参照アセット範囲 &amp; 権限境界&#xa;  (fitbit.gold / Metric Views)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8B5CF6;fontColor=#4C1D95;fontSize=11;align=left;spacingLeft=10;spacingTop=8;verticalAlign=top;" vertex="1" parent="grp_ontology">
+          <mxGeometry x="335" y="42" width="275" height="108" as="geometry" />
+        </mxCell>
+        <mxCell id="ont_pages" value="Pages（業務定義・用語集）&#xa;人間記述の構造化コンテキスト&#xa;&#xa;• カロリー赤字・目標ペース定義&#xa;• 食事未ログ日/未装着日の扱い&#xa;• 同義語 &amp; Related Assets 紐付け" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8B5CF6;fontColor=#4C1D95;fontSize=11;align=left;spacingLeft=10;spacingTop=8;verticalAlign=top;" vertex="1" parent="grp_ontology">
+          <mxGeometry x="650" y="42" width="280" height="108" as="geometry" />
+        </mxCell>
+        <mxCell id="grp_consume" value="6. 消費レイヤー &amp; 将来連携" style="swimlane;whiteSpace=wrap;html=1;rounded=1;fillColor=#EFF6FF;strokeColor=#2563EB;fontStyle=1;fontSize=13;startSize=32;fontColor=#1E3A8A;" vertex="1" parent="1">
+          <mxGeometry x="1350" y="95" width="270" height="770" as="geometry" />
+        </mxCell>
+        <mxCell id="genie_box" value="Databricks Genie Space&#xa;(Text-to-SQL AI)&#xa;&#xa;• Gold テーブル参照&#xa;• Metric Views で認定 KPI 集計&#xa;• Unity Ontology (Domain / Pages)&#xa;  から業務文脈を取得&#xa;• 日本語/英語の自然言語質問を&#xa;  正確な SQL に変換・実行&#xa;• Unity Catalog 権限継承" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontColor=#1E3A8A;fontSize=11.5;align=left;spacingLeft=12;spacingTop=10;verticalAlign=top;" vertex="1" parent="grp_consume">
+          <mxGeometry x="15" y="55" width="240" height="275" as="geometry" />
+        </mxCell>
+        <mxCell id="future_agent" value="【次フェーズ（別イテレーション）】&#xa;Fitbit AI Agent&#xa;(FastAPI + LangGraph)&#xa;&#xa;• 現行 5 Tools の接続先を&#xa;  Fitbit API 直接呼び出しから&#xa;  Databricks / Genie へ切替&#xa;• Genie Conversation API 経由の&#xa;  A2A 的データ分析連携&#xa;• チャット UI (Next.js) へ応答" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=6 4;fillColor=#F1F5F9;strokeColor=#64748B;fontColor=#334155;fontSize=11.5;align=left;spacingLeft=12;spacingTop=10;verticalAlign=top;" vertex="1" parent="grp_consume">
+          <mxGeometry x="15" y="420" width="240" height="270" as="geometry" />
+        </mxCell>
+        <mxCell id="sec_bar" value="Security Baseline 準拠（Q8: Yes）:  HTTPS/TLS1.2+ 強制 (SEC-01) ｜ 構造化ログ・トークン/PII 非出力 (SEC-03) ｜ 入力検証・パラメータ化 (SEC-05) ｜ Unity Catalog 最小権限 (SEC-06) ｜ Databricks Secrets 自動ローテーション (SEC-12) ｜ uv.lock &amp; pip-audit (SEC-10) ｜ Fail-Closed 例外処理 (SEC-15)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#15803D;fontColor=#14532D;fontSize=11.5;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="30" y="895" width="1590" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="legend_bar" value="オーケストレーション方針（単一 Lakeflow Workflow DAG）:   [Task 1] Lakeflow Job (Fitbit API → Volume)  ──▶  [Task 2] LDP Pipeline (Bronze → Silver + Expectations)  ──▶  [Task 3] Lakeflow Job dbt Task (Silver → Gold + dbt test)  ──▶  Metric Views / Unity Ontology / Genie" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;fontColor=#334155;fontSize=11.5;align=center;" vertex="1" parent="1">
+          <mxGeometry x="30" y="960" width="1590" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="HTTPS GET&#xa;(9 ドメイン)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0284C7;strokeWidth=2;fontSize=10;fontColor=#0369A1;" edge="1" parent="1" source="fitbit_api" target="ingest_job">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="Token 取得 /&#xa;更新書き戻し" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D97706;strokeWidth=2;startArrow=classic;endArrow=classic;fontSize=10;fontColor=#B45309;" edge="1" parent="1" source="dbx_secrets" target="ingest_job">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="Raw JSON 保存" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EA580C;strokeWidth=2;fontSize=10;fontColor=#9A3412;" edge="1" parent="grp_ingest" source="ingest_job" target="uc_volume">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="Auto Loader" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B45309;strokeWidth=2;fontSize=10;fontColor=#92400E;" edge="1" parent="grp_dbx" source="uc_volume" target="bronze_tbl">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="LDP&#xa;変換" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#475569;strokeWidth=2;fontSize=10;fontColor=#334155;" edge="1" parent="grp_ldp" source="bronze_tbl" target="silver_tbl">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" value="dbt build" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#CA8A04;strokeWidth=2;fontSize=10;fontColor=#854D0E;" edge="1" parent="grp_dbx" source="silver_tbl" target="dbt_job">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#A16207;strokeWidth=2;" edge="1" parent="grp_gold" source="dbt_job" target="gold_tbl">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" value="KPI 定義参照" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7C3AED;strokeWidth=2;fontSize=10;fontColor=#5B21B6;" edge="1" parent="grp_gold" source="gold_tbl" target="metric_views">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" value="Gold / Metric Views" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1D4ED8;strokeWidth=2;fontSize=10;fontColor=#1E40AF;" edge="1" parent="1" source="metric_views" target="genie_box">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" value="Domain / Pages&#xa;コンテキスト提供" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7C3AED;strokeWidth=2;fontSize=10;fontColor=#5B21B6;" edge="1" parent="1" source="ont_pages" target="genie_box">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" value="Genie Conversation API&#xa;(次フェーズ: A2A 連携)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;dashPattern=6 4;strokeColor=#64748B;strokeWidth=2;startArrow=classic;endArrow=classic;fontSize=10;fontColor=#475569;" edge="1" parent="grp_consume" source="genie_box" target="future_agent">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
+  </script>
+
+  <!-- Embedded Draw.io ER Diagram XML -->
+  <script id="drawio-er-xml" type="application/xml">
+<mxfile host="app.diagrams.net" modified="2026-12-26T00:25:00.000Z" agent="Antigravity" version="24.7.0" type="device">
+  <diagram id="fitbit-gold-er" name="Gold Layer Star Schema ER Diagram">
+    <mxGraphModel dx="1680" dy="1080" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1650" pageHeight="1080" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="er_title" value="fitbit.gold スタースキーマ ER 図（Dimension 4 テーブル × Fact 4 テーブル × Unity Catalog Metric View）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1B2432;strokeColor=#0F172A;fontColor=#FFFFFF;fontSize=18;fontStyle=1;align=left;spacingLeft=18;" vertex="1" parent="1">
+          <mxGeometry x="30" y="20" width="1590" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="er_legend" value="凡例:   [青枠] Dimension Table (dim_*)    ｜    [黄枠] Fact Table (fact_*)    ｜    [紫枠] Semantic Layer (Metric View)    ｜    PK = 主キー  /  FK = 外部キー  /  1 : 0..* = カーディナリティ" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;fontColor=#334155;fontSize=11.5;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="30" y="84" width="1590" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="dim_date" value="DIMENSION: dim_date（共通カレンダー軸）&#xa;────────────────────────────────────&#xa;[PK] date_key            INT (YYYYMMDD)&#xa;     metric_date         DATE (NOT NULL)&#xa;     year                INT&#xa;     quarter             INT&#xa;     month               INT&#xa;     iso_week            INT&#xa;     day_of_week         INT (1=Mon..7=Sun)&#xa;     day_name            STRING&#xa;     is_weekend          BOOLEAN" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#0284C7;fontColor=#0C4A6E;fontSize=11.5;align=left;spacingLeft=12;spacingTop=10;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="625" y="145" width="380" height="215" as="geometry" />
+        </mxCell>
+        <mxCell id="dim_user_goal" value="DIMENSION: dim_user_goal（目標設定・SCD Type 2）&#xa;──────────────────────────────────────────&#xa;[PK] goal_sk                   STRING&#xa;     user_id                   STRING&#xa;     target_weight_kg          DOUBLE&#xa;     start_weight_kg           DOUBLE&#xa;     target_pace_kg_per_week   DOUBLE&#xa;     target_daily_steps        INT&#xa;     target_daily_calories_in  INT&#xa;     effective_from            DATE&#xa;     effective_to              DATE (NULL=現行)&#xa;     is_current                BOOLEAN" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#0284C7;fontColor=#0C4A6E;fontSize=11.5;align=left;spacingLeft=12;spacingTop=10;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="30" y="145" width="420" height="235" as="geometry" />
+        </mxCell>
+        <mxCell id="dim_heart_rate_zone" value="DIMENSION: dim_heart_rate_zone（心拍ゾーン）&#xa;────────────────────────────────────&#xa;[PK] zone_key           STRING&#xa;     zone_name          STRING (Fat Burn 等)&#xa;     zone_name_ja       STRING (脂肪燃焼 等)&#xa;     intensity_level    INT (1..4)&#xa;     min_hr_pct         DOUBLE&#xa;     max_hr_pct         DOUBLE" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#0284C7;fontColor=#0C4A6E;fontSize=11.5;align=left;spacingLeft=12;spacingTop=10;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="520" y="795" width="360" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="dim_sleep_stage" value="DIMENSION: dim_sleep_stage（睡眠ステージ）&#xa;────────────────────────────────────&#xa;[PK] stage_key          STRING&#xa;     stage_name         STRING (deep/rem 等)&#xa;     stage_name_ja      STRING (深い睡眠 等)&#xa;     recovery_category  STRING (回復/覚醒)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#0284C7;fontColor=#0C4A6E;fontSize=11.5;align=left;spacingLeft=12;spacingTop=10;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="920" y="795" width="350" height="155" as="geometry" />
+        </mxCell>
+        <mxCell id="fact_daily_health" value="FACT: fact_daily_health（中心ファクト・粒度: 1日1行）&#xa;──────────────────────────────────────────&#xa;[PK][FK] date_key                INT  ──▶ dim_date&#xa;[FK]     goal_sk                 STRING ──▶ dim_user_goal&#xa;         steps                   INT&#xa;         calories_out            INT&#xa;         distance_km             DOUBLE&#xa;         active_minutes          INT&#xa;         weight_kg               DOUBLE&#xa;         bmi                     DOUBLE&#xa;         body_fat_pct            DOUBLE&#xa;         resting_heart_rate      INT&#xa;         calories_in             INT&#xa;         protein_g / fat_g / carbs_g  DOUBLE&#xa;         has_food_log            BOOLEAN&#xa;         calorie_balance_kcal    INT (in - out)&#xa;         weight_7d_ma_kg         DOUBLE (7日移動平均)&#xa;         sleep_minutes_asleep    INT&#xa;         sleep_efficiency_pct    DOUBLE&#xa;         spo2_avg_pct            DOUBLE&#xa;         hrv_daily_rmssd         DOUBLE&#xa;         breathing_rate          DOUBLE&#xa;         skin_temp_relative_c    DOUBLE" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF9C3;strokeColor=#CA8A04;fontColor=#422006;fontSize=11.5;align=left;spacingLeft=12;spacingTop=10;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="30" y="455" width="440" height="445" as="geometry" />
+        </mxCell>
+        <mxCell id="fact_hr_zone" value="FACT: fact_heart_rate_zone_daily&#xa;（粒度: 1日 × 心拍ゾーン 1行）&#xa;────────────────────────────────────&#xa;[PK][FK] date_key       INT    ──▶ dim_date&#xa;[PK][FK] zone_key       STRING ──▶ dim_heart_rate_zone&#xa;         minutes        INT&#xa;         calories_out   DOUBLE&#xa;         min_bpm        INT&#xa;         max_bpm        INT" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF9C3;strokeColor=#CA8A04;fontColor=#422006;fontSize=11.5;align=left;spacingLeft=12;spacingTop=10;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="520" y="470" width="360" height="225" as="geometry" />
+        </mxCell>
+        <mxCell id="fact_sleep_stage" value="FACT: fact_sleep_stage_daily&#xa;（粒度: 1日 × 睡眠ステージ 1行）&#xa;────────────────────────────────────&#xa;[PK][FK] date_key       INT    ──▶ dim_date&#xa;[PK][FK] stage_key      STRING ──▶ dim_sleep_stage&#xa;         minutes        INT&#xa;         stage_count    INT&#xa;         ratio_pct      DOUBLE" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF9C3;strokeColor=#CA8A04;fontColor=#422006;fontSize=11.5;align=left;spacingLeft=12;spacingTop=10;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="920" y="470" width="350" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="fact_food_log" value="FACT: fact_food_log（明細ファクト）&#xa;（粒度: 食事ログ 1件 1行）&#xa;──────────────────────────────────&#xa;[PK]     food_log_id    BIGINT&#xa;[FK]     date_key       INT ──▶ dim_date&#xa;         meal_type      STRING (朝/昼/夜/間食)&#xa;         food_name      STRING&#xa;         calories       INT&#xa;         protein_g      DOUBLE&#xa;         fat_g          DOUBLE&#xa;         carbs_g        DOUBLE&#xa;         fiber_g        DOUBLE&#xa;         sodium_mg      DOUBLE&#xa;         logged_at      TIMESTAMP" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF9C3;strokeColor=#CA8A04;fontColor=#422006;fontSize=11.5;align=left;spacingLeft=12;spacingTop=10;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="1310" y="470" width="310" height="295" as="geometry" />
+        </mxCell>
+        <mxCell id="mv_kpis" value="SEMANTIC LAYER: Unity Catalog Metric View&#xa;fitbit.gold.mv_daily_health_kpis&#xa;────────────────────────────────────&#xa;source: fact_daily_health&#xa;joins:  dim_date, dim_user_goal&#xa;&#xa;【Certified Measures】&#xa;• total_steps / avg_daily_steps&#xa;• avg_calorie_balance_kcal (食事記録日のみ)&#xa;• latest_weight_kg / avg_weight_7d_ma_kg&#xa;• avg_sleep_efficiency_pct / avg_hrv_rmssd&#xa;• food_log_completion_rate&#xa;&#xa;【Dimensions】&#xa;• metric_date / year / month / iso_week / is_weekend&#xa;• target_weight_kg / has_food_log" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EDE9FE;strokeColor=#7C3AED;fontColor=#4C1D95;fontSize=11;align=left;spacingLeft=12;spacingTop=10;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="1150" y="145" width="470" height="265" as="geometry" />
+        </mxCell>
+        <mxCell id="r_goal_daily" value="1 : 0..*&#xa;(goal_sk)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0284C7;strokeWidth=2;fontSize=10.5;fontColor=#0369A1;" edge="1" parent="1" source="dim_user_goal" target="fact_daily_health">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r_date_daily" value="1 : 0..1&#xa;(date_key)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0284C7;strokeWidth=2;fontSize=10.5;fontColor=#0369A1;" edge="1" parent="1" source="dim_date" target="fact_daily_health">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r_date_hr" value="1 : 0..*&#xa;(date_key)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0284C7;strokeWidth=2;fontSize=10.5;fontColor=#0369A1;" edge="1" parent="1" source="dim_date" target="fact_hr_zone">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r_date_sleep" value="1 : 0..*&#xa;(date_key)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0284C7;strokeWidth=2;fontSize=10.5;fontColor=#0369A1;" edge="1" parent="1" source="dim_date" target="fact_sleep_stage">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r_date_food" value="1 : 0..*&#xa;(date_key)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0284C7;strokeWidth=2;fontSize=10.5;fontColor=#0369A1;" edge="1" parent="1" source="dim_date" target="fact_food_log">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r_zone_hr" value="1 : 0..*&#xa;(zone_key)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0284C7;strokeWidth=2;fontSize=10.5;fontColor=#0369A1;" edge="1" parent="1" source="dim_heart_rate_zone" target="fact_hr_zone">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r_stage_sleep" value="1 : 0..*&#xa;(stage_key)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0284C7;strokeWidth=2;fontSize=10.5;fontColor=#0369A1;" edge="1" parent="1" source="dim_sleep_stage" target="fact_sleep_stage">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r_mv_date" value="Star Join&#xa;(dim_date)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;dashPattern=6 4;strokeColor=#7C3AED;strokeWidth=2;fontSize=10.5;fontColor=#5B21B6;" edge="1" parent="1" source="dim_date" target="mv_kpis">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="er_footer" value="設計メモ:  すべての Fact / Dimension テーブルには Unity Catalog の TABLE / COLUMN COMMENT および PRIMARY KEY / FOREIGN KEY 制約（RELY/NORELY）を dbt で自動付与し、Metric Views + Unity Ontology + Genie の結合推論精度を最大化する。" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#15803D;fontColor=#14532D;fontSize=11.5;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="30" y="1005" width="1590" height="44" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
+  </script>
+
+  <!-- Self-Contained Draw.io XML -> HTML5 Canvas Interactive Renderer (Zero External CDN) -->
+  <script>
+    (function () {
+      const DIAGRAMS = {
+        arch: {
+          xml: document.getElementById("drawio-xml").textContent.trim(),
+          filename: "databricks-fitbit-platform-architecture.drawio",
+          worldW: 1650,
+          worldH: 1030,
+        },
+        er: {
+          xml: document.getElementById("drawio-er-xml").textContent.trim(),
+          filename: "databricks-fitbit-gold-er.drawio",
+          worldW: 1650,
+          worldH: 1075,
+        },
+      };
+
+      const FONT_STACK = '-apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif';
+      const MIN_SCALE = 0.25;
+      const MAX_SCALE = 3.0;
+
+      function parseStyle(styleStr) {
+        const map = {};
+        if (!styleStr) return map;
+        styleStr.split(";").forEach((part) => {
+          if (!part) return;
+          const idx = part.indexOf("=");
+          if (idx === -1) {
+            map[part] = true;
+          } else {
+            map[part.slice(0, idx)] = part.slice(idx + 1);
+          }
+        });
+        return map;
+      }
+
+      function parseDiagram(xmlText) {
+        const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+        const rawCells = Array.from(doc.querySelectorAll("mxCell"));
+        const cellMap = new Map();
+        const vertices = [];
+        const edges = [];
+
+        rawCells.forEach((el) => {
+          const id = el.getAttribute("id");
+          const parent = el.getAttribute("parent");
+          const value = el.getAttribute("value") || "";
+          const style = parseStyle(el.getAttribute("style") || "");
+          const isVertex = el.getAttribute("vertex") === "1";
+          const isEdge = el.getAttribute("edge") === "1";
+          const geom = el.querySelector("mxGeometry");
+
+          const item = {
+            id,
+            parent,
+            value,
+            style,
+            isVertex,
+            isEdge,
+            source: el.getAttribute("source"),
+            target: el.getAttribute("target"),
+            x: geom ? parseFloat(geom.getAttribute("x") || "0") : 0,
+            y: geom ? parseFloat(geom.getAttribute("y") || "0") : 0,
+            w: geom ? parseFloat(geom.getAttribute("width") || "0") : 0,
+            h: geom ? parseFloat(geom.getAttribute("height") || "0") : 0,
+            absX: 0,
+            absY: 0,
+            depth: 0,
+          };
+          cellMap.set(id, item);
+          if (isVertex) vertices.push(item);
+          if (isEdge) edges.push(item);
+        });
+
+        vertices.forEach((item) => {
+          let ax = item.x;
+          let ay = item.y;
+          let depth = 0;
+          let pid = item.parent;
+          while (pid && pid !== "0" && pid !== "1") {
+            const p = cellMap.get(pid);
+            if (!p) break;
+            ax += p.x;
+            ay += p.y;
+            depth += 1;
+            pid = p.parent;
+          }
+          item.absX = ax;
+          item.absY = ay;
+          item.depth = depth;
+        });
+
+        vertices.sort((a, b) => a.depth - b.depth);
+        return { cellMap, vertices, edges };
+      }
+
+      const parsed = {
+        arch: parseDiagram(DIAGRAMS.arch.xml),
+        er: parseDiagram(DIAGRAMS.er.xml),
+      };
+      let activeKey = "arch";
+
+      const shell = document.getElementById("canvas-shell");
+      const viewport = document.getElementById("canvas-viewport");
+      const canvas = document.getElementById("arch-canvas");
+      const ctx = canvas.getContext("2d");
+      const zoomReadout = document.getElementById("zoom-readout");
+      const coordReadout = document.getElementById("coord-readout");
+      const sourceReadout = document.getElementById("source-readout");
+      const tabArch = document.getElementById("tab-arch");
+      const tabEr = document.getElementById("tab-er");
+
+      const state = {
+        scale: 1,
+        offsetX: 0,
+        offsetY: 0,
+        dragging: false,
+        dragStartX: 0,
+        dragStartY: 0,
+        originX: 0,
+        originY: 0,
+      };
+
+      function currentMeta() { return DIAGRAMS[activeKey]; }
+      function currentGraph() { return parsed[activeKey]; }
+
+      function drawRoundedRect(x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function wrapLines(text, maxWidth) {
+        const paragraphs = text.split("\n");
+        const result = [];
+        paragraphs.forEach((para) => {
+          if (para === "") {
+            result.push("");
+            return;
+          }
+          let line = "";
+          for (const ch of para) {
+            const candidate = line + ch;
+            if (ctx.measureText(candidate).width > maxWidth && line.length > 0) {
+              result.push(line);
+              line = ch;
+            } else {
+              line = candidate;
+            }
+          }
+          if (line.length > 0) result.push(line);
+        });
+        return result;
+      }
+
+      function drawCylinder(v) {
+        const { absX: x, absY: y, w, h, style } = v;
+        const capH = 14;
+        const fill = style.fillColor || "#FEF3C7";
+        const stroke = style.strokeColor || "#B45309";
+
+        ctx.save();
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.6;
+
+        ctx.beginPath();
+        ctx.moveTo(x, y + capH);
+        ctx.lineTo(x, y + h - capH);
+        ctx.ellipse(x + w / 2, y + h - capH, w / 2, capH, 0, Math.PI, 0, true);
+        ctx.lineTo(x + w, y + capH);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(x + w / 2, y + capH, w / 2, capH, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "#FFFBEB";
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawVertex(v) {
+        const { absX: x, absY: y, w, h, style, value } = v;
+        const fill = style.fillColor || "#FFFFFF";
+        const stroke = style.strokeColor || "#94A3B8";
+        const fontColor = style.fontColor || "#1E293B";
+        const fontSize = parseFloat(style.fontSize || "12");
+        const isBold = style.fontStyle === "1";
+        const isSwimlane = Boolean(style.swimlane);
+        const isCylinder = style.shape === "cylinder3";
+        const isDashed = style.dashed === "1";
+
+        ctx.save();
+        if (isDashed) ctx.setLineDash([7, 5]);
+
+        if (isCylinder) {
+          drawCylinder(v);
+        } else if (isSwimlane) {
+          const headerH = parseFloat(style.startSize || "30");
+          drawRoundedRect(x, y, w, h, 10);
+          ctx.fillStyle = fill;
+          ctx.fill();
+          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = stroke;
+          ctx.stroke();
+
+          ctx.save();
+          drawRoundedRect(x, y, w, h, 10);
+          ctx.clip();
+          ctx.fillStyle = "rgba(15, 23, 42, 0.045)";
+          ctx.fillRect(x, y, w, headerH);
+          ctx.beginPath();
+          ctx.moveTo(x, y + headerH);
+          ctx.lineTo(x + w, y + headerH);
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = stroke;
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.setLineDash([]);
+          ctx.fillStyle = fontColor;
+          ctx.font = `700 ${fontSize}px ${FONT_STACK}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(value, x + w / 2, y + headerH / 2);
+          ctx.restore();
+          return;
+        } else {
+          drawRoundedRect(x, y, w, h, 9);
+          ctx.fillStyle = fill;
+          ctx.fill();
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = stroke;
+          ctx.stroke();
+        }
+
+        ctx.setLineDash([]);
+        ctx.fillStyle = fontColor;
+        const padLeft = parseFloat(style.spacingLeft || "10");
+        const padTop = isCylinder ? 34 : parseFloat(style.spacingTop || "8");
+        const align = style.align || "center";
+        const vAlign = style.verticalAlign || "middle";
+        const lineHeight = fontSize * 1.44;
+        ctx.font = `${isBold ? "700" : "500"} ${fontSize}px ${FONT_STACK}`;
+
+        const maxW = Math.max(20, w - padLeft * 2);
+        const lines = wrapLines(value, maxW);
+        const totalTextH = lines.length * lineHeight;
+
+        const startY = vAlign === "top" ? y + padTop + fontSize * 0.5 : y + (h - totalTextH) / 2 + fontSize * 0.5;
+        ctx.textBaseline = "middle";
+
+        lines.forEach((line, idx) => {
+          const lineBold = isBold || (lines.length > 2 && idx === 0);
+          ctx.font = `${lineBold ? "700" : "500"} ${fontSize}px ${FONT_STACK}`;
+          if (align === "left") {
+            ctx.textAlign = "left";
+            ctx.fillText(line, x + padLeft, startY + idx * lineHeight);
+          } else {
+            ctx.textAlign = "center";
+            ctx.fillText(line, x + w / 2, startY + idx * lineHeight);
+          }
+        });
+        ctx.restore();
+      }
+
+      function computeEdgePath(src, dst) {
+        const sCx = src.absX + src.w / 2;
+        const sCy = src.absY + src.h / 2;
+        const dCx = dst.absX + dst.w / 2;
+        const dCy = dst.absY + dst.h / 2;
+
+        // ER fan-out from dim_date bottom -> all 4 Fact tables top
+        if (src.id === "dim_date" && dst.id !== "mv_kpis") {
+          const sx = sCx;
+          const sy = src.absY + src.h;
+          const dx = dst.id === "fact_daily_health" ? dst.absX + dst.w * 0.72 : dCx;
+          const dy = dst.absY;
+          const midY = 415;
+          return [
+            { x: sx, y: sy },
+            { x: sx, y: midY },
+            { x: dx, y: midY },
+            { x: dx, y: dy },
+          ];
+        }
+
+        // Vertical connection if horizontally aligned
+        if (Math.abs(sCx - dCx) < Math.min(src.w, dst.w) * 0.45) {
+          if (src.absY < dst.absY) {
+            return [
+              { x: sCx, y: src.absY + src.h },
+              { x: dCx, y: dst.absY },
+            ];
+          }
+          return [
+            { x: sCx, y: src.absY },
+            { x: dCx, y: dst.absY + dst.h },
+          ];
+        }
+
+        if (src.id === "ont_pages" && dst.id === "genie_box") {
+          const sx = src.absX + src.w;
+          const sy = src.absY + src.h / 2;
+          const dx = dst.absX;
+          const dy = dst.absY + dst.h * 0.72;
+          const midX = sx + 55;
+          return [
+            { x: sx, y: sy },
+            { x: midX, y: sy },
+            { x: midX, y: dy },
+            { x: dx, y: dy },
+          ];
+        }
+
+        if (src.id === "dbx_secrets" && dst.id === "ingest_job") {
+          const sx = src.absX + src.w;
+          const sy = src.absY + 60;
+          const dx = dst.absX;
+          const dy = dst.absY + dst.h * 0.75;
+          const midX = (sx + dx) / 2;
+          return [
+            { x: sx, y: sy },
+            { x: midX, y: sy },
+            { x: midX, y: dy },
+            { x: dx, y: dy },
+          ];
+        }
+
+        if (src.id === "metric_views" && dst.id === "genie_box") {
+          const sx = src.absX + src.w;
+          const sy = src.absY + src.h / 2;
+          const dx = dst.absX;
+          const dy = dst.absY + dst.h * 0.4;
+          const midX = (sx + dx) / 2;
+          return [
+            { x: sx, y: sy },
+            { x: midX, y: sy },
+            { x: midX, y: dy },
+            { x: dx, y: dy },
+          ];
+        }
+
+        const sx = src.absX + src.w;
+        const sy = sCy;
+        const dx = dst.absX;
+        const dy = dCy;
+        const midX = (sx + dx) / 2;
+        if (Math.abs(sy - dy) < 12) {
+          return [
+            { x: sx, y: sy },
+            { x: dx, y: sy },
+          ];
+        }
+        return [
+          { x: sx, y: sy },
+          { x: midX, y: sy },
+          { x: midX, y: dy },
+          { x: dx, y: dy },
+        ];
+      }
+
+      function drawArrowHead(from, to, color) {
+        const angle = Math.atan2(to.y - from.y, to.x - from.x);
+        const len = 9;
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(to.x, to.y);
+        ctx.lineTo(to.x - len * Math.cos(angle - Math.PI / 6), to.y - len * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(to.x - len * Math.cos(angle + Math.PI / 6), to.y - len * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawEdge(e, cellMap) {
+        const src = cellMap.get(e.source);
+        const dst = cellMap.get(e.target);
+        if (!src || !dst) return;
+
+        const pts = computeEdgePath(src, dst);
+        const color = e.style.strokeColor || "#475569";
+        const width = parseFloat(e.style.strokeWidth || "2");
+        const isDashed = e.style.dashed === "1";
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        if (isDashed) ctx.setLineDash([6, 4]);
+
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) {
+          ctx.lineTo(pts[i].x, pts[i].y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        drawArrowHead(pts[pts.length - 2], pts[pts.length - 1], color);
+        if (e.style.startArrow === "classic") {
+          drawArrowHead(pts[1], pts[0], color);
+        }
+
+        if (e.value) {
+          const pA = pts[pts.length - 2];
+          const pB = pts[pts.length - 1];
+          const lx = src.id === "dim_date" && dst.id !== "mv_kpis" ? pB.x : (pts[Math.floor((pts.length - 1) / 2)].x + pts[Math.floor((pts.length - 1) / 2) + 1].x) / 2;
+          const ly = src.id === "dim_date" && dst.id !== "mv_kpis" ? (pA.y + pB.y) / 2 : (pts[Math.floor((pts.length - 1) / 2)].y + pts[Math.floor((pts.length - 1) / 2) + 1].y) / 2;
+          const fontSize = parseFloat(e.style.fontSize || "10.5");
+          ctx.font = `700 ${fontSize}px ${FONT_STACK}`;
+          const lines = e.value.split("\n");
+          const maxW = Math.max(...lines.map((l) => ctx.measureText(l).width));
+          const lh = fontSize * 1.3;
+          const boxW = maxW + 12;
+          const boxH = lines.length * lh + 6;
+
+          drawRoundedRect(lx - boxW / 2, ly - boxH / 2, boxW, boxH, 5);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          ctx.fillStyle = e.style.fontColor || color;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          lines.forEach((line, i) => {
+            const offset = (i - (lines.length - 1) / 2) * lh;
+            ctx.fillText(line, lx, ly + offset);
+          });
+        }
+        ctx.restore();
+      }
+
+      function drawGrid(viewW, viewH) {
+        const step = 24 * state.scale;
+        if (step < 8) return;
+        const startX = ((state.offsetX % step) + step) % step;
+        const startY = ((state.offsetY % step) + step) % step;
+        ctx.save();
+        ctx.fillStyle = "#dbe3ef";
+        for (let x = startX; x < viewW; x += step) {
+          for (let y = startY; y < viewH; y += step) {
+            ctx.fillRect(x, y, 1.5, 1.5);
+          }
+        }
+        ctx.restore();
+      }
+
+      function render() {
+        const meta = currentMeta();
+        const graph = currentGraph();
+        const rect = viewport.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const viewW = Math.max(1, Math.floor(rect.width));
+        const viewH = Math.max(1, Math.floor(rect.height));
+
+        if (canvas.width !== Math.floor(viewW * dpr) || canvas.height !== Math.floor(viewH * dpr)) {
+          canvas.width = Math.floor(viewW * dpr);
+          canvas.height = Math.floor(viewH * dpr);
+        }
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = "#fbfcfe";
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        drawGrid(viewW, viewH);
+
+        ctx.save();
+        ctx.translate(state.offsetX, state.offsetY);
+        ctx.scale(state.scale, state.scale);
+
+        ctx.save();
+        ctx.shadowColor = "rgba(15, 23, 42, 0.08)";
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 4;
+        drawRoundedRect(10, 8, meta.worldW - 20, meta.worldH - 12, 14);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.restore();
+
+        graph.vertices.forEach(drawVertex);
+        graph.edges.forEach((e) => drawEdge(e, graph.cellMap));
+        ctx.restore();
+
+        zoomReadout.textContent = `${Math.round(state.scale * 100)}%`;
+      }
+
+      function fitToView() {
+        const meta = currentMeta();
+        const rect = viewport.getBoundingClientRect();
+        const pad = 24;
+        const scaleX = (rect.width - pad * 2) / meta.worldW;
+        const scaleY = (rect.height - pad * 2) / meta.worldH;
+        state.scale = Math.max(MIN_SCALE, Math.min(1.2, Math.min(scaleX, scaleY)));
+        state.offsetX = (rect.width - meta.worldW * state.scale) / 2;
+        state.offsetY = (rect.height - meta.worldH * state.scale) / 2;
+        render();
+      }
+
+      function zoomAt(factor, clientX, clientY) {
+        const rect = viewport.getBoundingClientRect();
+        const px = clientX !== undefined ? clientX - rect.left : rect.width / 2;
+        const py = clientY !== undefined ? clientY - rect.top : rect.height / 2;
+
+        const nextScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, state.scale * factor));
+        const ratio = nextScale / state.scale;
+        state.offsetX = px - (px - state.offsetX) * ratio;
+        state.offsetY = py - (py - state.offsetY) * ratio;
+        state.scale = nextScale;
+        render();
+      }
+
+      function panBy(dx, dy) {
+        state.offsetX += dx;
+        state.offsetY += dy;
+        render();
+      }
+
+      function switchTab(key) {
+        activeKey = key;
+        tabArch.classList.toggle("active", key === "arch");
+        tabArch.setAttribute("aria-selected", String(key === "arch"));
+        tabEr.classList.toggle("active", key === "er");
+        tabEr.setAttribute("aria-selected", String(key === "er"));
+        sourceReadout.innerHTML = `ソース: 埋め込み Draw.io XML（<code>${currentMeta().filename}</code>）`;
+        fitToView();
+      }
+
+      tabArch.addEventListener("click", () => switchTab("arch"));
+      tabEr.addEventListener("click", () => switchTab("er"));
+
+      canvas.addEventListener("pointerdown", (e) => {
+        state.dragging = true;
+        state.dragStartX = e.clientX;
+        state.dragStartY = e.clientY;
+        state.originX = state.offsetX;
+        state.originY = state.offsetY;
+        canvas.classList.add("dragging");
+        canvas.setPointerCapture(e.pointerId);
+        viewport.focus({ preventScroll: true });
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        const rect = viewport.getBoundingClientRect();
+        const wx = Math.round((e.clientX - rect.left - state.offsetX) / state.scale);
+        const wy = Math.round((e.clientY - rect.top - state.offsetY) / state.scale);
+        coordReadout.textContent = `座標: x=${wx}, y=${wy}`;
+
+        if (!state.dragging) return;
+        state.offsetX = state.originX + (e.clientX - state.dragStartX);
+        state.offsetY = state.originY + (e.clientY - state.dragStartY);
+        render();
+      });
+
+      function endDrag(e) {
+        if (!state.dragging) return;
+        state.dragging = false;
+        canvas.classList.remove("dragging");
+        if (canvas.hasPointerCapture(e.pointerId)) {
+          canvas.releasePointerCapture(e.pointerId);
+        }
+      }
+      canvas.addEventListener("pointerup", endDrag);
+      canvas.addEventListener("pointercancel", endDrag);
+
+      viewport.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+          zoomAt(factor, e.clientX, e.clientY);
+        },
+        { passive: false }
+      );
+
+      viewport.addEventListener("keydown", (e) => {
+        const step = 60;
+        if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomAt(1.18); }
+        else if (e.key === "-") { e.preventDefault(); zoomAt(1 / 1.18); }
+        else if (e.key === "0") { e.preventDefault(); fitToView(); }
+        else if (e.key === "ArrowLeft") { e.preventDefault(); panBy(step, 0); }
+        else if (e.key === "ArrowRight") { e.preventDefault(); panBy(-step, 0); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); panBy(0, step); }
+        else if (e.key === "ArrowDown") { e.preventDefault(); panBy(0, -step); }
+      });
+
+      document.getElementById("btn-zoom-in").addEventListener("click", () => zoomAt(1.2));
+      document.getElementById("btn-zoom-out").addEventListener("click", () => zoomAt(1 / 1.2));
+      document.getElementById("btn-fit").addEventListener("click", fitToView);
+      document.getElementById("btn-reset").addEventListener("click", () => {
+        const meta = currentMeta();
+        const rect = viewport.getBoundingClientRect();
+        state.scale = 1.0;
+        state.offsetX = Math.max(16, (rect.width - meta.worldW) / 2);
+        state.offsetY = 16;
+        render();
+      });
+      document.getElementById("btn-pan-left").addEventListener("click", () => panBy(90, 0));
+      document.getElementById("btn-pan-right").addEventListener("click", () => panBy(-90, 0));
+      document.getElementById("btn-pan-up").addEventListener("click", () => panBy(0, 90));
+      document.getElementById("btn-pan-down").addEventListener("click", () => panBy(0, -90));
+
+      const fsBtn = document.getElementById("btn-fullscreen");
+      fsBtn.addEventListener("click", () => {
+        const isFs = shell.classList.toggle("fullscreen");
+        fsBtn.textContent = isFs ? "✕ 閉じる" : "⛶ 全画面";
+        requestAnimationFrame(fitToView);
+      });
+
+      document.getElementById("btn-download").addEventListener("click", () => {
+        const meta = currentMeta();
+        const blob = new Blob([meta.xml], { type: "application/xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = meta.filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      window.addEventListener("resize", () => requestAnimationFrame(render));
+      fitToView();
+    })();
+  </script>
+</body>
+</html>
