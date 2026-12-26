@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "agent-bridge": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--group",
+        "mcp",
+        "python",
+        "-m",
+        "tools.agent_bridge"
+      ],
+      "env": {
+        "AGENT_BRIDGE_AGENT_NAME": "claude"
+      }
+    }
+  }
+}

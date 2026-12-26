@@ -10,6 +10,7 @@ __pycache__/
 
 # テスト・カバレッジ
 .pytest_cache/
+.hypothesis/
 .coverage
 htmlcov/
 
@@ -25,3 +26,6 @@ htmlcov/
 # Databricks（認証情報・同期キャッシュ・ビルド成果物）
 .databricks/
 .databrickscfg
+
+# Agent Bridge MCP（ローカル SQLite メッセージ DB・ログ）
+.agent-bridge/

@@ -73,7 +73,13 @@ exclude = ["^frontend/", "^\\.venv/", "^\\.databricks/"]
 
 # テストは strict を緩める（未注釈の関数の中身は check_untyped_defs で引き続き検査する）
 [[tool.mypy.overrides]]
-module = ["backend.tests.*", "agent.tests.*", "tests.*", "databricks.tests.*"]
+module = [
+    "backend.tests.*",
+    "agent.tests.*",
+    "tests.*",
+    "databricks.tests.*",
+    "tools.agent_bridge.tests.*",
+]
 disallow_untyped_defs = false
 disallow_incomplete_defs = false
 disallow_untyped_calls = false
@@ -92,6 +98,7 @@ module = [
     "pgvector.*",
     "databricks.*",
     "pyspark.*",
+    "mcp.*",
 ]
 ignore_missing_imports = true
 
@@ -101,6 +108,7 @@ asyncio_mode = "auto"
 
 [dependency-groups]
 dev = [
+    { include-group = "mcp" },
     "hypothesis>=6.152.7",
     "pytest>=9.0.3",
     "pytest-cov>=7.1.0",
@@ -109,6 +117,9 @@ dev = [
     "mypy>=2.1.0",
     "types-psycopg2>=2.9.21.20260518",
     "ruff>=0.15.13",
+]
+mcp = [
+    "mcp>=1.2.0,<2.0.0",
 ]
 databricks = [
     # Databricks Serverless Compute (Env v4) 互換（Python 3.12 環境で利用）
