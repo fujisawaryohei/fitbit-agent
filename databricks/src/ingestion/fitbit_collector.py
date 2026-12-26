@@ -220,7 +220,106 @@ class FitbitCollector:
         chunk_end: date,
         run_id: str,
     ) -> ChunkResult:
-        url = f"{self._base_url}{spec.render_path(chunk_start, chunk_end)}"
+        if spec.resources:
+            payload = self._fetch_resources(client, spec, chunk_start, chunk_end, run_id)
+        else:
+            payload = self._request_json(client, spec, chunk_start, chunk_end, run_id)
+
+        if payload is None:
+            self._logger.info(
+                "No Fitbit data found for chunk; skipping",
+                extra={
+                    "run_id": run_id,
+                    "event": "chunk_skipped",
+                    "domain": spec.domain.value,
+                    "start_date": chunk_start.isoformat(),
+                    "end_date": chunk_end.isoformat(),
+                    "status_code": 404,
+                    "chunk_status": "skipped_404",
+                },
+            )
+            return ChunkResult(
+                domain=spec.domain,
+                start_date=chunk_start,
+                end_date=chunk_end,
+                output_path=None,
+                status="skipped_404",
+            )
+
+        saved_path = self._writer.write_raw_payload(
+            domain=spec.domain,
+            start_date=chunk_start,
+            end_date=chunk_end,
+            run_id=run_id,
+            payload=payload,
+        )
+        self._logger.info(
+            "Collected Fitbit chunk and saved to UC Volume",
+            extra={
+                "run_id": run_id,
+                "event": "chunk_collected",
+                "domain": spec.domain.value,
+                "start_date": chunk_start.isoformat(),
+                "end_date": chunk_end.isoformat(),
+                "status_code": 200,
+                "chunk_status": "saved",
+            },
+        )
+        return ChunkResult(
+            domain=spec.domain,
+            start_date=chunk_start,
+            end_date=chunk_end,
+            output_path=str(saved_path),
+            status="saved",
+        )
+
+    def _fetch_resources(
+        self,
+        client: httpx.Client,
+        spec: EndpointSpec,
+        chunk_start: date,
+        chunk_end: date,
+        run_id: str,
+    ) -> dict[str, Any] | None:
+        """リソース別エンドポイントを順に取得し、1 つの payload に統合する。
+
+        404 のリソース（例: 気圧計の無いデバイスの floors / elevation）は飛ばし、
+        全リソースが 404 のときだけ None（データなし）を返す。404 以外の失敗は例外のまま伝える。
+        """
+        merged: dict[str, Any] = {}
+        missing: list[str] = []
+        for resource in spec.resources:
+            part = self._request_json(client, spec, chunk_start, chunk_end, run_id, resource)
+            if part is None:
+                missing = [*missing, resource]
+            else:
+                merged = {**merged, **part}
+
+        if missing and merged:
+            self._logger.info(
+                "Some Fitbit resources returned no data; saving the rest",
+                extra={
+                    "run_id": run_id,
+                    "event": "resources_partially_skipped",
+                    "domain": spec.domain.value,
+                    "start_date": chunk_start.isoformat(),
+                    "end_date": chunk_end.isoformat(),
+                    "skipped_resources": missing,
+                },
+            )
+        return merged or None
+
+    def _request_json(
+        self,
+        client: httpx.Client,
+        spec: EndpointSpec,
+        chunk_start: date,
+        chunk_end: date,
+        run_id: str,
+        resource: str | None = None,
+    ) -> dict[str, Any] | None:
+        """1 エンドポイントを再試行付きで取得し、JSON を返す（404 は None）。"""
+        url = f"{self._base_url}{spec.render_path(chunk_start, chunk_end, resource)}"
         headers = {
             "Authorization": f"Bearer {self._access_token}",
             "Accept": "application/json",
@@ -238,6 +337,7 @@ class FitbitCollector:
                             "run_id": run_id,
                             "event": "fitbit_api_retry",
                             "domain": spec.domain.value,
+                            "resource": resource,
                             "start_date": chunk_start.isoformat(),
                             "end_date": chunk_end.isoformat(),
                             "attempt": attempt + 1,
@@ -255,54 +355,10 @@ class FitbitCollector:
             status = response.status_code
 
             if status == 200:
-                payload = self._parse_json_object(response)
-                saved_path = self._writer.write_raw_payload(
-                    domain=spec.domain,
-                    start_date=chunk_start,
-                    end_date=chunk_end,
-                    run_id=run_id,
-                    payload=payload,
-                )
-                self._logger.info(
-                    "Collected Fitbit chunk and saved to UC Volume",
-                    extra={
-                        "run_id": run_id,
-                        "event": "chunk_collected",
-                        "domain": spec.domain.value,
-                        "start_date": chunk_start.isoformat(),
-                        "end_date": chunk_end.isoformat(),
-                        "status_code": 200,
-                        "chunk_status": "saved",
-                    },
-                )
-                return ChunkResult(
-                    domain=spec.domain,
-                    start_date=chunk_start,
-                    end_date=chunk_end,
-                    output_path=str(saved_path),
-                    status="saved",
-                )
+                return self._parse_json_object(response)
 
             if status == 404:
-                self._logger.info(
-                    "No Fitbit data found for chunk; skipping",
-                    extra={
-                        "run_id": run_id,
-                        "event": "chunk_skipped",
-                        "domain": spec.domain.value,
-                        "start_date": chunk_start.isoformat(),
-                        "end_date": chunk_end.isoformat(),
-                        "status_code": 404,
-                        "chunk_status": "skipped_404",
-                    },
-                )
-                return ChunkResult(
-                    domain=spec.domain,
-                    start_date=chunk_start,
-                    end_date=chunk_end,
-                    output_path=None,
-                    status="skipped_404",
-                )
+                return None
 
             if status == 401:
                 self._logger.error(
@@ -311,6 +367,7 @@ class FitbitCollector:
                         "run_id": run_id,
                         "event": "fitbit_api_unauthorized",
                         "domain": spec.domain.value,
+                        "resource": resource,
                         "start_date": chunk_start.isoformat(),
                         "end_date": chunk_end.isoformat(),
                         "status_code": 401,
@@ -332,6 +389,7 @@ class FitbitCollector:
                             "run_id": run_id,
                             "event": "fitbit_api_rate_limited",
                             "domain": spec.domain.value,
+                            "resource": resource,
                             "start_date": chunk_start.isoformat(),
                             "end_date": chunk_end.isoformat(),
                             "status_code": 429,
@@ -356,6 +414,7 @@ class FitbitCollector:
                             "run_id": run_id,
                             "event": "fitbit_api_retry",
                             "domain": spec.domain.value,
+                            "resource": resource,
                             "start_date": chunk_start.isoformat(),
                             "end_date": chunk_end.isoformat(),
                             "status_code": status,

@@ -50,7 +50,7 @@ def _make_captured_logger(name: str) -> tuple[logging.Logger, io.StringIO]:
     return logger, stream
 
 
-def test_daily_mode_collects_all_9_domains_with_expected_11_requests_and_envelopes(
+def test_daily_mode_collects_all_9_domains_with_expected_18_requests_and_envelopes(
     tmp_path: Path,
 ) -> None:
     requested_paths: list[str] = []
@@ -74,14 +74,22 @@ def test_daily_mode_collects_all_9_domains_with_expected_11_requests_and_envelop
     summary = collector.collect(params=params, run_id="run_daily_01", today=date(2026, 4, 15))
 
     assert summary.has_errors is False
-    # activities(2) + nutrition(2) + 7 period domains(1 each) = 11 requests
-    assert len(requested_paths) == 11
-    assert len(summary.chunks) == 11
+    # activities(9 リソース × 1 チャンク) + nutrition(2) + 7 period domains(1 each) = 18 requests
+    assert len(requested_paths) == 18
+    # activities は 9 リソースを 1 エンベロープに統合するので、チャンクは 1 + 2 + 7 = 10
+    assert len(summary.chunks) == 10
     assert all(h == "Bearer token-daily-xyz" for h in auth_headers)
 
     expected_paths = {
-        "/1/user/-/activities/date/2026-04-14.json",
-        "/1/user/-/activities/date/2026-04-15.json",
+        "/1/user/-/activities/steps/date/2026-04-14/2026-04-15.json",
+        "/1/user/-/activities/calories/date/2026-04-14/2026-04-15.json",
+        "/1/user/-/activities/distance/date/2026-04-14/2026-04-15.json",
+        "/1/user/-/activities/floors/date/2026-04-14/2026-04-15.json",
+        "/1/user/-/activities/elevation/date/2026-04-14/2026-04-15.json",
+        "/1/user/-/activities/minutesSedentary/date/2026-04-14/2026-04-15.json",
+        "/1/user/-/activities/minutesLightlyActive/date/2026-04-14/2026-04-15.json",
+        "/1/user/-/activities/minutesFairlyActive/date/2026-04-14/2026-04-15.json",
+        "/1/user/-/activities/minutesVeryActive/date/2026-04-14/2026-04-15.json",
         "/1/user/-/body/log/weight/date/2026-04-14/2026-04-15.json",
         "/1/user/-/activities/heart/date/2026-04-14/2026-04-15.json",
         "/1/user/-/foods/log/date/2026-04-14.json",
@@ -107,7 +115,7 @@ def test_daily_mode_collects_all_9_domains_with_expected_11_requests_and_envelop
         assert envelope["payload"]["ok"] is True
 
 
-def test_backfill_mode_chunks_30_days_into_67_requests(tmp_path: Path) -> None:
+def test_backfill_mode_chunks_30_days_into_46_requests(tmp_path: Path) -> None:
     requested_paths: list[str] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -132,9 +140,10 @@ def test_backfill_mode_chunks_30_days_into_67_requests(tmp_path: Path) -> None:
     summary = collector.collect(params=params, run_id="run_bf_30")
 
     assert summary.has_errors is False
-    # activities(30) + nutrition(30) + 7 period domains(1 each) = 67 requests
-    assert len(requested_paths) == 67
-    assert len(summary.chunks) == 67
+    # activities(9 リソース × 1 チャンク) + nutrition(30) + 7 period domains(1 each) = 46 requests
+    assert len(requested_paths) == 46
+    # チャンクは activities(1) + nutrition(30) + 7 = 38
+    assert len(summary.chunks) == 38
 
 
 def test_http_404_is_skipped_without_error(tmp_path: Path) -> None:

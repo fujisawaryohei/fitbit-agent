@@ -10,6 +10,22 @@ from databricks.src.ingestion.auth import DEFAULT_SECRETS_SCOPE
 MAX_BACKFILL_DAYS: Final[int] = 365
 DEFAULT_VOLUME_ROOT: Final[str] = "/Volumes/fitbit/bronze/raw_landing"
 JST: Final[timezone] = timezone(timedelta(hours=9))
+RESOURCE_PLACEHOLDER: Final[str] = "{resource}"
+
+# activities は Activity Time Series API（リソース別・期間一括）で取得する。
+# どのリソースも 1 リクエストで最大 1,095 日分取れる（MAX_BACKFILL_DAYS で 365 日に抑える）。
+# activityCalories は最大 30 日と短く、要件（FR-01）にも不要なので含めない。
+ACTIVITY_TIME_SERIES_RESOURCES: Final[tuple[str, ...]] = (
+    "steps",
+    "calories",
+    "distance",
+    "floors",
+    "elevation",
+    "minutesSedentary",
+    "minutesLightlyActive",
+    "minutesFairlyActive",
+    "minutesVeryActive",
+)
 
 
 class FitbitDomain(StrEnum):
@@ -35,24 +51,42 @@ class EndpointSpec(BaseModel):
     path_template: str = Field(pattern=r"^/")
     max_days: int = Field(ge=1, le=MAX_BACKFILL_DAYS)
     required_scope: str = Field(min_length=1)
+    # リソース別に取得するドメイン（path_template に {resource} を含む）のリソース一覧
+    resources: tuple[str, ...] = ()
 
-    def render_path(self, start_date: date, end_date: date) -> str:
-        """対象期間の API パスを解決する。"""
+    @model_validator(mode="after")
+    def _validate_resources(self) -> "EndpointSpec":
+        has_placeholder = RESOURCE_PLACEHOLDER in self.path_template
+        if has_placeholder != bool(self.resources):
+            msg = "path_template must contain '{resource}' if and only if resources is set."
+            raise ValueError(msg)
+        return self
+
+    def render_path(self, start_date: date, end_date: date, resource: str | None = None) -> str:
+        """対象期間（とリソース）の API パスを解決する。"""
         if start_date > end_date:
             msg = "start_date must be <= end_date."
+            raise ValueError(msg)
+        if self.resources and resource not in self.resources:
+            msg = f"resource must be one of {self.resources}."
+            raise ValueError(msg)
+        if not self.resources and resource is not None:
+            msg = "resource is not supported for this endpoint."
             raise ValueError(msg)
         return self.path_template.format(
             start=start_date.isoformat(),
             end=end_date.isoformat(),
+            resource=resource,
         )
 
 
 ENDPOINT_SPECS: Final[dict[FitbitDomain, EndpointSpec]] = {
     FitbitDomain.ACTIVITIES: EndpointSpec(
         domain=FitbitDomain.ACTIVITIES,
-        path_template="/1/user/-/activities/date/{start}.json",
-        max_days=1,
+        path_template="/1/user/-/activities/{resource}/date/{start}/{end}.json",
+        max_days=MAX_BACKFILL_DAYS,
         required_scope="activity",
+        resources=ACTIVITY_TIME_SERIES_RESOURCES,
     ),
     FitbitDomain.BODY_WEIGHT: EndpointSpec(
         domain=FitbitDomain.BODY_WEIGHT,

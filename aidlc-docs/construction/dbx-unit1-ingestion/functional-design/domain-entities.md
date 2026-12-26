@@ -5,7 +5,7 @@ Fitbit Web API から収集する 9 つの身体メトリクスドメインを�
 
 | 値 | API バージョン | URL パターン | 1 リクエスト最大日数 (`max_days`) | 備考 |
 |---|---|---|---|---|
-| `activities` | `1` | `/1/user/-/activities/date/{start}.json` | `1` | 日次活動サマリー（歩数・消費 kcal・距離・アクティブ分） |
+| `activities` | `1` | `/1/user/-/activities/{resource}/date/{start}/{end}.json` | `365` | Activity Time Series（リソース別・期間一括）。`steps` / `calories` / `distance` / `floors` / `elevation` / `minutesSedentary` / `minutesLightlyActive` / `minutesFairlyActive` / `minutesVeryActive` の 9 リソースを取得し、1 チャンク = 1 エンベロープに統合（`payload` に `activities-<resource>` キー）。404 のリソースは飛ばし、全リソース 404 のときだけ `skipped_404`。API の上限は 1,095 日だが `MAX_BACKFILL_DAYS` で 365 日に抑える。`activityCalories` は上限 30 日のため対象外 |
 | `body_weight` | `1` | `/1/user/-/body/log/weight/date/{start}/{end}.json` | `31` | 体重・BMI・体脂肪率（期間一括） |
 | `heart_rate` | `1` | `/1/user/-/activities/heart/date/{start}/{end}.json` | `100` | 安静時心拍＋心拍ゾーン配列（期間一括） |
 | `nutrition` | `1` | `/1/user/-/foods/log/date/{start}.json` | `1` | 食事明細ログ＋日次栄養サマリー |
