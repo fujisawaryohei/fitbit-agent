@@ -1,5 +1,6 @@
 import os
 import sqlite3
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Final
@@ -14,6 +15,10 @@ from tools.agent_bridge.schemas import (
 DEFAULT_DB_DIR_NAME: Final[str] = ".agent-bridge"
 DEFAULT_DB_FILE_NAME: Final[str] = "messages.db"
 SQLITE_BUSY_TIMEOUT_MS: Final[int] = 5_000
+# WAL への切り替えは SQLite の busy タイムアウトが効かずに即 "database is locked" になることがあるため、自前で再試行する
+WAL_RETRY_ATTEMPTS: Final[int] = 50
+WAL_RETRY_INTERVAL_SECONDS: Final[float] = 0.1
+_GITDIR_PREFIX: Final[str] = "gitdir:"
 _DIR_PERMISSIONS: Final[int] = 0o700
 _FILE_PERMISSIONS: Final[int] = 0o600
 
@@ -74,6 +79,43 @@ VALUES (?, ?, ?)
 """
 
 
+def resolve_shared_workspace_root(workspace_root: Path) -> Path:
+    """DB を置く共有ルート（メインのチェックアウト）を返す。
+
+    git worktree から起動された場合も、すべての worktree で同じ DB を使えるように
+    メインのチェックアウトのルートを返す。git の管理下でない・読めない場合は workspace_root を返す。
+    """
+    root = workspace_root.resolve()
+    git_entry = root / ".git"
+    if not git_entry.is_file():
+        return root
+    common_git_dir = _read_common_git_dir(git_entry, root)
+    return common_git_dir.parent if common_git_dir is not None else root
+
+
+def _read_common_git_dir(git_file: Path, root: Path) -> Path | None:
+    """worktree の .git ファイル（gitdir: ...）から、共有の .git ディレクトリを辿る。"""
+    try:
+        lines = git_file.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return None
+    if not lines or not lines[0].startswith(_GITDIR_PREFIX):
+        return None
+
+    gitdir = Path(lines[0][len(_GITDIR_PREFIX) :].strip())
+    admin_dir = (gitdir if gitdir.is_absolute() else root / gitdir).resolve()
+    try:
+        raw_common_dir = (admin_dir / "commondir").read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeDecodeError):
+        return None
+    if not raw_common_dir:
+        return None
+
+    common_dir = Path(raw_common_dir)
+    resolved = (common_dir if common_dir.is_absolute() else admin_dir / common_dir).resolve()
+    return resolved if resolved.is_dir() else None
+
+
 def resolve_db_path(raw_path: str | None, workspace_root: Path) -> Path:
     """DB パスを安全に解決し、パストラバーサル（..）を拒否する。"""
     resolved_root = workspace_root.resolve()
@@ -100,6 +142,22 @@ def _apply_owner_only_permissions(path: Path, mode: int) -> None:
         os.chmod(path, mode)
 
 
+def _enable_wal(conn: sqlite3.Connection) -> None:
+    """DB を WAL モードにする（設定は DB ファイルに残るので、初期化時に一度だけ行う）。
+
+    複数プロセスが同時に新しい DB を作ると、WAL への切り替えが "database is locked" で
+    即座に失敗することがあるため、一定時間だけ再試行する。
+    """
+    for attempt in range(1, WAL_RETRY_ATTEMPTS + 1):
+        try:
+            conn.execute("PRAGMA journal_mode=WAL")
+            return
+        except sqlite3.OperationalError as exc:
+            if "locked" not in str(exc) or attempt == WAL_RETRY_ATTEMPTS:
+                raise
+            time.sleep(WAL_RETRY_INTERVAL_SECONDS)
+
+
 class MessageStore:
     """複数 Stdio MCP プロセス間で共有する SQLite WAL メッセージストア。"""
 
@@ -118,8 +176,7 @@ class MessageStore:
             isolation_level=None,
         )
         conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.execute("PRAGMA busy_timeout=5000")
+        conn.execute(f"PRAGMA busy_timeout={SQLITE_BUSY_TIMEOUT_MS}")
         conn.execute("PRAGMA foreign_keys=ON")
         return conn
 
@@ -130,6 +187,7 @@ class MessageStore:
 
         conn = self._connect()
         try:
+            _enable_wal(conn)
             conn.execute("BEGIN IMMEDIATE")
             conn.execute(_CREATE_MESSAGES_TABLE_SQL)
             conn.execute(_CREATE_MESSAGE_READS_TABLE_SQL)
