@@ -6,6 +6,9 @@ Claude Code と Antigravity の間で、**常駐サーバーの手動起動な�
 
 - **Stdio トランスポート**: Claude Code と Antigravity がそれぞれ裏側で `python -m tools.agent_bridge` を子プロセスとして自動起動・自動終了します（ネットワークポートは開きません）。
 - **共有 SQLite（WAL モード）**: 両方のプロセスが共通のローカルファイル `.agent-bridge/messages.db`（所有者限定 `0o600`・Git 除外済み）を読み書きしてリアルタイムにやり取りします。
+  - DB は**メインのチェックアウトのルート**に置きます。Claude Code を git worktree（`.claude/worktrees/...` など）で起動しても、worktree の `.git` ファイルから共有の `.git` を辿って同じ DB を使うので、Antigravity とやり取りできます。
+  - 別の場所に置きたいときは、両方の設定の `env` に `AGENT_BRIDGE_DB_PATH`（`.db` で終わるパス）を同じ値で指定します。
+  - DB がまだ無い状態で両方が同時に起動しても、WAL への切り替えを再試行するので、片方が `database is locked` で落ちることはありません。
 
 ```text
 Claude Code (.mcp.json, AGENT_BRIDGE_AGENT_NAME=claude)

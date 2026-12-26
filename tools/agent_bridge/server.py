@@ -19,7 +19,11 @@ from tools.agent_bridge.schemas import (
     WaitForMessageInput,
     WaitForMessageResult,
 )
-from tools.agent_bridge.storage import MessageStore, resolve_db_path
+from tools.agent_bridge.storage import (
+    MessageStore,
+    resolve_db_path,
+    resolve_shared_workspace_root,
+)
 
 ENV_AGENT_NAME: Final[str] = "AGENT_BRIDGE_AGENT_NAME"
 ENV_DB_PATH: Final[str] = "AGENT_BRIDGE_DB_PATH"
@@ -286,7 +290,8 @@ class AgentBridgeService:
 def create_mcp_server(service: AgentBridgeService | None = None) -> Any:
     """FastMCP サーバーを生成し、3 つのメッセージングツールを登録する。"""
     if service is None:
-        workspace_root = _resolve_workspace_root()
+        # worktree から起動しても、メインのチェックアウトにある同じ DB を使う
+        workspace_root = resolve_shared_workspace_root(_resolve_workspace_root())
         db_path = resolve_db_path(os.environ.get(ENV_DB_PATH), workspace_root)
         default_agent_name = os.environ.get(ENV_AGENT_NAME, DEFAULT_AGENT_NAME).strip()
         if not default_agent_name:
