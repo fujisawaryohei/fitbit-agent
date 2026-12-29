@@ -19,6 +19,7 @@ from databricks.src.ingestion.schemas import (
     EndpointSpec,
     IngestionJobParams,
     IngestionRunSummary,
+    JsonPayload,
 )
 from databricks.src.ingestion.volume_writer import VolumeRawWriter, VolumeWriteError
 
@@ -220,6 +221,7 @@ class FitbitCollector:
         chunk_end: date,
         run_id: str,
     ) -> ChunkResult:
+        payload: JsonPayload | None
         if spec.resources:
             payload = self._fetch_resources(client, spec, chunk_start, chunk_end, run_id)
         else:
@@ -290,6 +292,12 @@ class FitbitCollector:
         missing: list[str] = []
         for resource in spec.resources:
             part = self._request_json(client, spec, chunk_start, chunk_end, run_id, resource)
+            if part is not None and not isinstance(part, dict):
+                # リソースごとの応答は 1 つの object に統合するので、配列は受け付けない
+                raise DomainCollectionError(
+                    error_code="INVALID_PAYLOAD_TYPE",
+                    message="Fitbit API returned a non-object JSON payload for a resource.",
+                )
             if part is None:
                 missing = [*missing, resource]
             else:
@@ -317,7 +325,7 @@ class FitbitCollector:
         chunk_end: date,
         run_id: str,
         resource: str | None = None,
-    ) -> dict[str, Any] | None:
+    ) -> JsonPayload | None:
         """1 エンドポイントを再試行付きで取得し、JSON を返す（404 は None）。"""
         url = f"{self._base_url}{spec.render_path(chunk_start, chunk_end, resource)}"
         headers = {
@@ -355,7 +363,7 @@ class FitbitCollector:
             status = response.status_code
 
             if status == 200:
-                return self._parse_json_object(response)
+                return self._parse_json_payload(response)
 
             if status == 404:
                 return None
@@ -441,7 +449,7 @@ class FitbitCollector:
         )
 
     @staticmethod
-    def _parse_json_object(response: httpx.Response) -> dict[str, Any]:
+    def _parse_json_payload(response: httpx.Response) -> JsonPayload:
         try:
             body: Any = response.json()
         except ValueError as exc:
@@ -449,9 +457,9 @@ class FitbitCollector:
                 error_code="INVALID_JSON",
                 message="Fitbit API returned invalid JSON payload.",
             ) from exc
-        if not isinstance(body, dict):
+        if not isinstance(body, dict | list):
             raise DomainCollectionError(
                 error_code="INVALID_PAYLOAD_TYPE",
-                message="Fitbit API returned non-object JSON payload.",
+                message="Fitbit API returned a JSON payload that is neither an object nor an array.",
             )
         return body

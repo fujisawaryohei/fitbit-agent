@@ -4,11 +4,12 @@ import re
 import tempfile
 from datetime import UTC, date, datetime
 from pathlib import Path, PurePosixPath
-from typing import Any, Final
+from typing import Final
 
 from databricks.src.ingestion.schemas import (
     DEFAULT_VOLUME_ROOT,
     FitbitDomain,
+    JsonPayload,
     RawPayloadEnvelope,
 )
 
@@ -78,7 +79,7 @@ class VolumeRawWriter:
         start_date: date,
         end_date: date,
         run_id: str,
-        payload: dict[str, Any],
+        payload: JsonPayload,
         ingested_at: datetime | None = None,
     ) -> Path:
         """統一エンベロープ JSON を一時ファイル経由の os.replace() でアトミック保存する。"""
