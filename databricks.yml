@@ -33,17 +33,16 @@ sync:
     - "CLAUDE.md"
     - "AGENTS.md"
 
-# 将来 databricks/resources/*.yml にジョブ・パイプライン定義を追加した際に有効化する
-# include:
-#   - databricks/resources/*.yml
+# ジョブ・パイプライン定義（databricks/resources/*.yml）を読み込む
+include:
+  - databricks/resources/*.yml
 
 variables:
   catalog:
-    description: "Unity Catalog 名（将来の Fitbit データ格納先）"
-    default: "dev_fitbit"
-  schema:
-    description: "Unity Catalog スキーマ名"
-    default: "health_data"
+    # どのターゲットも fitbit を使う（Unit 1 の書き込み先 /Volumes/fitbit/bronze/raw_landing と揃える）。
+    # 将来カタログを分けたくなったら、ターゲットごとに上書きできる
+    description: "Unity Catalog 名（Fitbit データの格納先）"
+    default: "fitbit"
 
 targets:
   # 開発環境（デフォルト・Fail-Safe）
@@ -59,7 +58,5 @@ targets:
   # 本番デプロイ時は最小権限の Service Principal（OAuth M2M）と専用プロファイルを使用すること
   prod:
     mode: production
-    variables:
-      catalog: "prod_fitbit"
     workspace:
       root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}

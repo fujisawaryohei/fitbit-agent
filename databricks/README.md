@@ -105,17 +105,51 @@ uv run python -c "from databricks.connect import DatabricksSession; spark = Data
 
 ---
 
-## 6. 今後の開発ディレクトリ構成（予定）
-
-将来の Fitbit API データ取り込みパイプライン・Genie 連携用コードは `databricks/` 配下に追加する想定です：
+## 6. ディレクトリ構成
 
 ```text
 fitbit-agent/
-├── databricks.yml          # DABs ルート定義（既存アプリは sync.exclude で除外済み）
+├── databricks.yml                 # DABs ルート定義（databricks/resources/*.yml を include）
 └── databricks/
-    ├── README.md           # 本ドキュメント
-    ├── src/                # （今後追加）PySpark / Python スクリプト・Notebook
-    └── resources/          # （今後追加）DABs Job / Pipeline YAML（databricks.yml の include を有効化）
+    ├── README.md                  # 本ドキュメント
+    ├── src/
+    │   ├── ingestion/             # Unit 1: Fitbit API → UC Volume（Raw JSON エンベロープ）
+    │   └── pipelines/             # Unit 2: LDP（パイプラインのルート。実行時に sys.path に入る）
+    │       ├── setup_catalog.sql  # カタログ・スキーマ・Volume の初期化（初回に 1 回）
+    │       ├── bronze_specs.py    # Bronze の定義（PySpark 非依存。CI でテスト）
+    │       └── bronze_tables.py   # Bronze 9 テーブルの LDP 登録
+    ├── resources/
+    │   └── fitbit_pipeline.yml    # Serverless・triggered の LDP パイプライン
+    └── tests/
+```
+
+---
+
+## 6-1. LDP パイプライン（Bronze）の初回セットアップと実行
+
+### (1) カタログ・スキーマ・Volume を作る（初回に 1 回）
+
+ワークスペースの **SQL エディタ** で `databricks/src/pipelines/setup_catalog.sql` の中身を実行します。
+`CREATE ... IF NOT EXISTS` だけなので、何度実行しても結果は変わりません。
+
+- 作られるもの: カタログ `fitbit`、スキーマ `fitbit.bronze` / `fitbit.silver` / `fitbit.gold`、Volume `fitbit.bronze.raw_landing`
+- カタログの作成には、メタストアでの `CREATE CATALOG` 権限が必要です。ワークスペースに既定のストレージが無い場合は、`CREATE CATALOG` に `MANAGED LOCATION` の指定が必要になります
+- スキーマと Volume は DABs で管理しません。development モードではスキーマ名に `dev_<ユーザー名>_` が付き、Unit 1 の書き込み先 `/Volumes/fitbit/bronze/raw_landing` とずれるためです
+
+### (2) 検証・デプロイ・実行
+
+```bash
+databricks bundle validate             # fitbit_pipeline が含まれていることを確認
+databricks bundle deploy               # dev ターゲット（既定）へデプロイ
+databricks bundle run fitbit_pipeline  # パイプラインを 1 回実行（triggered）
+```
+
+- Bronze は `fitbit.bronze.raw_<domain>`（9 テーブル）に、Auto Loader で `chunk_*.json` だけを追記取り込みします。Unit 1 の書きかけの一時ファイル `.tmp_fitbit_*.json` は読みません
+- 実行後の確認例:
+
+```sql
+SELECT domain, count(*) AS files, max(ingested_at) AS latest
+FROM fitbit.bronze.raw_activities GROUP BY domain;
 ```
 
 ---
