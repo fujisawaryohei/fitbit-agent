@@ -4,7 +4,7 @@
 # - テーブル名はコード側で `fitbit.bronze.raw_<domain>` のように 3 段で書く。
 #   下の catalog / schema はパイプラインの既定値（イベントログなど）に使われる
 # - root_path（databricks/src/pipelines）はパイプライン実行時に sys.path に入り、
-#   bronze_tables.py から bronze_specs.py を import できる
+#   bronze_tables.py / silver_tables.py から同じフォルダのモジュールを import できる
 resources:
   pipelines:
     fitbit_pipeline:
@@ -18,3 +18,5 @@ resources:
       libraries:
         - file:
             path: ../src/pipelines/bronze_tables.py
+        - file:
+            path: ../src/pipelines/silver_tables.py

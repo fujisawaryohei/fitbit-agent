@@ -44,7 +44,7 @@
 | `silver_body_weight` | `weight_kg BETWEEN 20 AND 300` |
 | `silver_heart_rate_daily` | `resting_heart_rate IS NULL OR resting_heart_rate BETWEEN 30 AND 120` |
 | `silver_heart_rate_zones` | `min_bpm` / `max_bpm` が NULL か 20〜250、`zone_key IN ('out_of_range', 'fat_burn', 'cardio', 'peak')` |
-| `silver_sleep_stages` | `stage_key` が 7 値のどれか |
+| `silver_sleep_stages` | `stage_key` がその `sleep_type` の値のどれか（stages 4 値 / classic 3 値。BR-U2-11 を型ごとに確かめる。PR #4 で具体化） |
 | `silver_spo2_daily` | `spo2_min >= 80`、`spo2_min <= spo2_avg <= spo2_max` |
 | `silver_hrv_daily` | 各値が NULL か 0〜300 |
 | `silver_breathing_rate_daily` | `breathing_rate BETWEEN 4 AND 40` |

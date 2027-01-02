@@ -69,7 +69,7 @@ Unit 1 は同じ日付を何度も取り直す（daily は前日＋当日を毎�
 | nutrition（日次） | 日付 | エンベロープの `start_date` | `summary` の各値。`food_log_count` = `foods[]` の件数 |
 | nutrition（明細） | 食事記録 1 件 | `foods[].logDate` | `foods[]` を展開し、`loggedFood` と `nutritionalValues` から列を作る |
 | sleep（明細） | (睡眠記録, ステージ) | `dateOfSleep` | `levels.summary` のキー（stages 4 種 / classic 3 種）を `stage_key` として縦に展開 |
-| sleep（日次） | 日付 | `dateOfSleep` | 主睡眠（`isMainSleep = true`）の値＋その日の全記録の `minutesAsleep` 合計と件数。主睡眠が複数あれば `minutesAsleep` が最大のもの、同じなら `logId` が大きいもの |
+| sleep（日次） | 日付 | `dateOfSleep` | 主睡眠（`isMainSleep = true`）の値＋その日の全記録の `minutesAsleep` 合計と件数。主睡眠が複数あれば `minutesAsleep` が最大のもの、同じなら `logId` が大きいもの。主睡眠が 1 件も無い日は主睡眠の列を NULL にし、合計と件数だけ出す（PR #4 で具体化） |
 | spo2 | 日付 | `dateTime` | トップレベル配列を展開し、`value.avg` / `min` / `max` |
 | hrv | 日付 | `dateTime` | `hrv[].value.dailyRmssd` / `deepRmssd` |
 | breathing_rate | 日付 | `dateTime` | `br[].value.breathingRate` |
