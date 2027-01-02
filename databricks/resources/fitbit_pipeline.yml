@@ -1,0 +1,20 @@
+# Fitbit Bronze → Silver の Lakeflow Declarative Pipeline（Unit 2）
+#
+# - Serverless・triggered モード（continuous にしない。NFR-02 / BR-U2-14）
+# - テーブル名はコード側で `fitbit.bronze.raw_<domain>` のように 3 段で書く。
+#   下の catalog / schema はパイプラインの既定値（イベントログなど）に使われる
+# - root_path（databricks/src/pipelines）はパイプライン実行時に sys.path に入り、
+#   bronze_tables.py から bronze_specs.py を import できる
+resources:
+  pipelines:
+    fitbit_pipeline:
+      name: fitbit_pipeline
+      catalog: ${var.catalog}
+      schema: bronze
+      serverless: true
+      continuous: false
+      channel: CURRENT
+      root_path: ../src/pipelines
+      libraries:
+        - file:
+            path: ../src/pipelines/bronze_tables.py

@@ -84,9 +84,9 @@
 
 ## Current Status
 - **Lifecycle Phase**: CONSTRUCTION (Initiative 4: Databricks Fitbit データ基盤構築)
-- **Current Stage**: Unit 1 (`dbx-unit1-ingestion`) — Code Generation PR #2 (`US-DBX-02` / Issue #24) 完了（PR 作成・レビュー待ち）
-- **Next Stage**: Unit 2 (`dbx-unit2-ldp`) — Functional Design（`US-DBX-03` / #25, `US-DBX-04` / #26）
-- **Status**: Unit 1 全 2 PR（PR #32: #23, PR #33: #24）実装・テスト・Lint 全通過、レビュー待ち
+- **Current Stage**: Unit 2 (`dbx-unit2-ldp`) — Code Generation PR #3（`US-DBX-03` / #25: LDP Bronze）実装完了（PR 作成待ち）
+- **Next Stage**: Unit 2 — Code Generation PR #4（`US-DBX-04` / #26: LDP Silver）
+- **Status**: Unit 1 は PR #32・#33・#35（SpO2 の配列応答の修正）すべてマージ済み
 
 ---
 
@@ -102,11 +102,14 @@
 - [x] Units Generation - COMPLETED（承認済み: 4 ユニット × 2 PR = 8 PR マッピング確定）
 
 ### 🟢 CONSTRUCTION PHASE
-- [x] Unit 1: Fitbit Ingestion & Secrets Rotation — COMPLETED（PR レビュー待ち）
+- [x] Unit 1: Fitbit Ingestion & Secrets Rotation — COMPLETED（PR #32・#33 マージ済み）
   - [x] Functional Design - COMPLETED（承認済み）
   - [x] Code Generation PR #1 (`US-DBX-01` / #23: Fitbit OAuth2 & Secrets Rotation) - COMPLETED（PR #32）
-  - [x] Code Generation PR #2 (`US-DBX-02` / #24: 9 ドメイン Collector & Volume Writer) - COMPLETED（Worktree `feat/24-fitbit-collector`）
-- [ ] Unit 2: LDP Bronze → Silver Pipeline（US-DBX-03 [PR #3], US-DBX-04 [PR #4]）— PENDING
+  - [x] Code Generation PR #2 (`US-DBX-02` / #24: 9 ドメイン Collector & Volume Writer) - COMPLETED（PR #33、マージ済み `cf17be0`）
+- [ ] Unit 2: LDP Bronze → Silver Pipeline（US-DBX-03 [PR #3], US-DBX-04 [PR #4]）— IN PROGRESS
+  - [x] Functional Design - COMPLETED（承認済み: 設計の質問への回答とレビューは Gemini（Antigravity）、ユーザーの指示による）
+  - [x] Code Generation PR #3 (`US-DBX-03` / #25: LDP Bronze) - COMPLETED（Worktree `feat/25-ldp-bronze`、PR 作成待ち）
+  - [ ] Code Generation PR #4 (`US-DBX-04` / #26: LDP Silver) - PENDING
 - [ ] Unit 3: dbt Silver → Gold Star Schema（US-DBX-05 [PR #5], US-DBX-06 [PR #6]）— PENDING
 - [ ] Unit 4: Workflow DAG, Metric Views & Unity Ontology（US-DBX-07 [PR #7], US-DBX-08 [PR #8]）— PENDING
 - [ ] Build and Test — PENDING
