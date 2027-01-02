@@ -84,8 +84,8 @@
 
 ## Current Status
 - **Lifecycle Phase**: CONSTRUCTION (Initiative 4: Databricks Fitbit データ基盤構築)
-- **Current Stage**: Unit 2 (`dbx-unit2-ldp`) — Code Generation PR #3（`US-DBX-03` / #25: LDP Bronze）実装完了（PR 作成待ち）
-- **Next Stage**: Unit 2 — Code Generation PR #4（`US-DBX-04` / #26: LDP Silver）
+- **Current Stage**: Unit 2 (`dbx-unit2-ldp`) — Code Generation PR #4（`US-DBX-04` / #26: LDP Silver）実装完了（PR 作成待ち）
+- **Next Stage**: Unit 3 または Build and Test（Unit 2 の dev 環境での確認を含む）
 - **Status**: Unit 1 は PR #32・#33・#35（SpO2 の配列応答の修正）すべてマージ済み
 
 ---
@@ -108,8 +108,8 @@
   - [x] Code Generation PR #2 (`US-DBX-02` / #24: 9 ドメイン Collector & Volume Writer) - COMPLETED（PR #33、マージ済み `cf17be0`）
 - [ ] Unit 2: LDP Bronze → Silver Pipeline（US-DBX-03 [PR #3], US-DBX-04 [PR #4]）— IN PROGRESS
   - [x] Functional Design - COMPLETED（承認済み: 設計の質問への回答とレビューは Gemini（Antigravity）、ユーザーの指示による）
-  - [x] Code Generation PR #3 (`US-DBX-03` / #25: LDP Bronze) - COMPLETED（Worktree `feat/25-ldp-bronze`、PR 作成待ち）
-  - [ ] Code Generation PR #4 (`US-DBX-04` / #26: LDP Silver) - PENDING
+  - [x] Code Generation PR #3 (`US-DBX-03` / #25: LDP Bronze) - COMPLETED（PR #36、マージ済み `8e55ddc`）
+  - [x] Code Generation PR #4 (`US-DBX-04` / #26: LDP Silver) - COMPLETED（Worktree `feat/26-ldp-silver`、PR 作成待ち）
 - [ ] Unit 3: dbt Silver → Gold Star Schema（US-DBX-05 [PR #5], US-DBX-06 [PR #6]）— PENDING
 - [ ] Unit 4: Workflow DAG, Metric Views & Unity Ontology（US-DBX-07 [PR #7], US-DBX-08 [PR #8]）— PENDING
 - [ ] Build and Test — PENDING

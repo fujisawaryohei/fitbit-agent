@@ -63,17 +63,19 @@ Auto Loader の設定:
 
 ## 4. Silver: `fitbit.silver.*`（マテリアライズドビュー × 12、Q6: A）
 
-どの Silver テーブルにも来歴として `ingested_at`（採用したエンベロープの取得時刻）と `run_id` を持たせる。
+どの Silver テーブルにも来歴として `ingested_at`（採用したエンベロープの取得時刻）と `run_id` を持たせる。`silver_activities_daily` は 1 日の行が複数のエンベロープから来うる（部分 404）ので、その日に採用したエンベロープのうち `ingested_at` が最新のものの値を持つ（PR #4 の D2: A）。
+
+Fitbit の時刻（体重の `date` + `time`、睡眠の `startTime` / `endTime`）はタイムゾーンを持たない現地時刻なので、`TIMESTAMP_NTZ` で持つ（PR #4 の D1: A。UTC と誤読されないようにする）。
 
 ### 4.1 日次 9 テーブル
 
 | テーブル | キー | 主な列（型） | payload の取り出し元 |
 |---|---|---|---|
 | `silver_activities_daily` | `metric_date` | `steps` BIGINT, `calories_out` INT, `distance_km` DOUBLE, `floors` INT, `elevation_m` DOUBLE, `minutes_sedentary` / `minutes_lightly_active` / `minutes_fairly_active` / `minutes_very_active` INT | `activities-<resource>[].{dateTime, value}`（value は文字列なので型変換） |
-| `silver_body_weight` | `log_id` | `metric_date` DATE, `measured_at` TIMESTAMP, `weight_kg` DOUBLE, `bmi` DOUBLE, `fat_pct` DOUBLE（NULL 可）, `source` STRING | `weight[]` |
+| `silver_body_weight` | `log_id` | `metric_date` DATE, `measured_at` TIMESTAMP_NTZ, `weight_kg` DOUBLE, `bmi` DOUBLE, `fat_pct` DOUBLE（NULL 可）, `source` STRING | `weight[]` |
 | `silver_heart_rate_daily` | `metric_date` | `resting_heart_rate` INT（NULL 可） | `activities-heart[].value.restingHeartRate` |
 | `silver_nutrition_daily` | `metric_date` | `calories_in` INT, `carbs_g` / `fat_g` / `fiber_g` / `protein_g` DOUBLE, `sodium_mg` DOUBLE, `water_ml` DOUBLE, `food_log_count` INT | `summary`（日付はエンベロープの `start_date`。nutrition は 1 日 1 ファイル） |
-| `silver_sleep_daily` | `metric_date` | `main_log_id` BIGINT, `sleep_type`（`stages` / `classic`）, `start_time` / `end_time` TIMESTAMP, `minutes_asleep` / `minutes_awake` / `time_in_bed` INT, `efficiency` INT, `total_minutes_asleep` INT（昼寝を含む合計）, `sleep_log_count` INT | `sleep[]`（`dateOfSleep` が日付。主睡眠は `isMainSleep = true`） |
+| `silver_sleep_daily` | `metric_date` | `main_log_id` BIGINT, `sleep_type`（`stages` / `classic`）, `start_time` / `end_time` TIMESTAMP_NTZ, `minutes_asleep` / `minutes_awake` / `time_in_bed` INT, `efficiency` INT, `total_minutes_asleep` INT（昼寝を含む合計）, `sleep_log_count` INT | `sleep[]`（`dateOfSleep` が日付。主睡眠は `isMainSleep = true`） |
 | `silver_spo2_daily` | `metric_date` | `spo2_avg` / `spo2_min` / `spo2_max` DOUBLE | トップレベル配列 `[].{dateTime, value.{avg, min, max}}` |
 | `silver_hrv_daily` | `metric_date` | `daily_rmssd` / `deep_rmssd` DOUBLE | `hrv[].value.{dailyRmssd, deepRmssd}` |
 | `silver_breathing_rate_daily` | `metric_date` | `breathing_rate` DOUBLE | `br[].value.breathingRate` |

@@ -306,7 +306,8 @@ def test_pipeline_is_serverless_triggered_and_points_at_existing_files() -> None
     libraries = [
         (PIPELINE_YAML.parent / lib["file"]["path"]).resolve() for lib in pipeline["libraries"]
     ]
-    assert libraries == [PIPELINES_DIR / "bronze_tables.py"]
+    # Silver（silver_tables.py）の追加は test_silver_tables.py で確かめる
+    assert libraries[0] == PIPELINES_DIR / "bronze_tables.py"
     assert all(path.is_file() for path in libraries)
 
 

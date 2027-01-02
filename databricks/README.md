@@ -117,7 +117,11 @@ fitbit-agent/
     │   └── pipelines/             # Unit 2: LDP（パイプラインのルート。実行時に sys.path に入る）
     │       ├── setup_catalog.sql  # カタログ・スキーマ・Volume の初期化（初回に 1 回）
     │       ├── bronze_specs.py    # Bronze の定義（PySpark 非依存。CI でテスト）
-    │       └── bronze_tables.py   # Bronze 9 テーブルの LDP 登録
+    │       ├── bronze_tables.py   # Bronze 9 テーブルの LDP 登録
+    │       ├── silver_specs.py    # Silver 12 テーブルの定義・Expectations・zone_key / stage_key（唯一の原本）
+    │       ├── reference*.py      # Silver の参照実装（純粋な Python。CI の PBT で確かめる）
+    │       ├── silver_snapshot.py # 「日付ごとに最新のエンベロープを採用」の Spark 版
+    │       └── silver_tables.py   # Silver 12 マテリアライズドビューの LDP 登録
     ├── resources/
     │   └── fitbit_pipeline.yml    # Serverless・triggered の LDP パイプライン
     └── tests/
@@ -125,7 +129,7 @@ fitbit-agent/
 
 ---
 
-## 6-1. LDP パイプライン（Bronze）の初回セットアップと実行
+## 6-1. LDP パイプライン（Bronze / Silver）の初回セットアップと実行
 
 ### (1) カタログ・スキーマ・Volume を作る（初回に 1 回）
 
@@ -151,6 +155,26 @@ databricks bundle run fitbit_pipeline  # パイプラインを 1 回実行（tri
 SELECT domain, count(*) AS files, max(ingested_at) AS latest
 FROM fitbit.bronze.raw_activities GROUP BY domain;
 ```
+
+### (3) Silver の確認
+
+- Silver は `fitbit.silver.silver_*`（12 のマテリアライズドビュー）です。毎回すべての Bronze から計算し直し、日付ごと（activities は日付×リソースごと）に「その日付を取得期間に含む最新のエンベロープ」の行だけを使います。取り直しで Fitbit 側の削除も反映されます
+- 体重の `measured_at`、睡眠の `start_time` / `end_time` はタイムゾーンを持たない現地時刻（`TIMESTAMP_NTZ`）です
+- 壊れた行は除外（`expect_or_drop`）、怪しい値は警告だけ（`expect`）です。件数はパイプラインのイベントログで見られます
+
+```sql
+-- 同じ日付が 1 行だけか（キーの重複が無いか）
+SELECT metric_date, count(*) FROM fitbit.silver.silver_activities_daily
+GROUP BY metric_date HAVING count(*) > 1;
+
+-- Expectations の結果（除外・警告の件数）
+SELECT timestamp, details:flow_progress:data_quality:expectations
+FROM event_log(TABLE(fitbit.silver.silver_body_weight))
+WHERE event_type = 'flow_progress' AND details:flow_progress:data_quality IS NOT NULL
+ORDER BY timestamp DESC;
+```
+
+- Spark 側の変換は CI で実行できません。dev 環境で同じ Bronze の行を参照実装（`reference.build_silver_rows`）にも通し、結果が一致することを確かめます（手順は `aidlc-docs/construction/dbx-unit2-ldp/code/pr4-silver-summary.md`）
 
 ---
 
